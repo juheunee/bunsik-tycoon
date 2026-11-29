@@ -21,8 +21,18 @@ public final class StoreLayout {
     public static final int KITCHEN_TARGET_REACH = 24;
     public static final int TABLE_REACH = 70;
     public static final Position SPAWN = new Position(430, 265);
+    // 기본 테이블 4개 배치 (홀 2열)
     public static final List<Position> TABLES = List.of(new Position(230, 210),
             new Position(375, 210), new Position(230, 375), new Position(375, 375));
+    // 테이블 추가 후 6개 배치 (홀 3열, 기존 4개를 왼쪽으로 옮기고 오른쪽 열에 5, 6번)
+    public static final List<Position> EXPANDED_TABLES = List.of(new Position(155, 210),
+            new Position(290, 210), new Position(155, 375), new Position(290, 375),
+            new Position(425, 210), new Position(425, 375));
+
+    /** 열린 테이블 수에 맞는 좌표 (4개는 기본 배치, 5~6개는 3열 배치, 서버 판정과 화면 공통) */
+    public static List<Position> tablesFor(int count) {
+        return count <= TABLES.size() ? TABLES : EXPANDED_TABLES.subList(0, count);
+    }
     public static final List<Position> QUEUE = List.of(new Position(55, 210),
             new Position(55, 265), new Position(55, 320));
     public static int clampX(int x) { return Math.max(PLAYER_RADIUS, Math.min(WIDTH - PLAYER_RADIUS, x)); }
