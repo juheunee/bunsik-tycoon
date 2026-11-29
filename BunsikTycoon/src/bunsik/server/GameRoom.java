@@ -173,6 +173,8 @@ public final class GameRoom {
 
     private void broadcastSnapshots(long now) {
         for (int i = 0; i < stores.length; i++) {
+            // 단계, VIP는 STATE 형식을 바꾸지 않도록 STATE 바로 앞의 STORE_INFO로 전송
+            broadcast(stores[i].storeInfo(i).toMessage());
             broadcast(stores[i].snapshot(i, now).toMessage());
         }
     }

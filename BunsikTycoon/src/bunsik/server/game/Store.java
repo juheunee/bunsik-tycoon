@@ -1,9 +1,11 @@
 package bunsik.server.game;
 
+import bunsik.common.DifficultyConfig;
 import bunsik.common.GameConfig;
 import bunsik.common.Menu;
 import bunsik.common.Message;
 import bunsik.common.MessageType;
+import bunsik.common.StoreInfo;
 import bunsik.common.StoreLayout;
 import bunsik.common.StoreSnapshot;
 import bunsik.common.StoreSnapshot.Hand;
@@ -38,6 +40,7 @@ public final class Store {
     private double satisfactionSum;
     private int satisfactionCount;
     private int angry;
+    private int stage = 1;
 
     public Store(long seed) {
         this.schedule = new CustomerSchedule(seed);
@@ -62,6 +65,7 @@ public final class Store {
         if (!running(now)) {
             return;
         }
+        updateStage(now);
         arriveCustomers(now);
         dropImpatientCustomers(now);
         seatCustomers();
@@ -69,18 +73,34 @@ public final class Store {
         finishCooking(now);
     }
 
+    /** 경과 시간 기준 단계 상승 (두 식당 공통 기준) */
+    private void updateStage(long now) {
+        int current = DifficultyConfig.stageAt(now - startAt);
+        if (current != stage) {
+            stage = current;
+            toast(stage + "단계! 손님이 더 자주 오고 메뉴가 늘어나요");
+        }
+    }
+
     private void arriveCustomers(long now) {
         while (now >= nextArrivalAt && nextArrivalAt < endAt) {
-            // 수용 여부와 무관한 동일 순서 추첨 (두 식당 명단 일치용)
-            Menu menu = schedule.nextMenu();
-            int look = schedule.nextLook();
-            long gap = schedule.nextGap();
+            // 수용 여부와 무관한 동일 순서 추첨 (두 식당 명단 일치용), 단계는 도착 예정 시각 기준
+            CustomerSchedule.Draw d = schedule.next(DifficultyConfig.stageAt(nextArrivalAt - startAt));
             if (queue.size() < GameConfig.QUEUE_CAPACITY) {
-                queue.addLast(new Customer(nextCustomerId++, menu, look, nextArrivalAt));
+                long patienceMs = d.vip()
+                        ? Math.round(GameConfig.PATIENCE_MS * DifficultyConfig.VIP_PATIENCE_RATE)
+                        : GameConfig.PATIENCE_MS;
+                queue.addLast(new Customer(
+                        nextCustomerId++,
+                        d.menu(),
+                        d.look(),
+                        nextArrivalAt,
+                        d.vip(),
+                        patienceMs));
             } else {
                 toast("줄이 너무 길어서 손님이 그냥 지나갔어요");
             }
-            nextArrivalAt += gap;
+            nextArrivalAt += d.gap();
         }
     }
 
@@ -124,7 +144,7 @@ public final class Store {
         for (Table t : tables) {
             if (t.state == TableState.EATING && now >= t.customer.eatEndAt) {
                 Customer c = t.customer;
-                int price = c.menu.price;
+                int price = c.menu.price * (c.vip ? DifficultyConfig.VIP_PRICE_MULTIPLIER : 1);
                 t.gold = price + (int) Math.round(price * GameConfig.TIP_RATE * c.patienceAtServe);
                 t.customer = null;
                 t.state = TableState.DIRTY;
@@ -361,6 +381,10 @@ public final class Store {
         return c == null ? -1 : (int) Math.round(c.patience(now) * 1000);
     }
 
+    public int stage() {
+        return stage;
+    }
+
     public int angryCount() {
         return angry;
     }
@@ -425,5 +449,18 @@ public final class Store {
         return new StoreSnapshot(slot, timeLeftMs, gold, visited, served, satisfaction(),
                 chef.x, chef.y, chef.facingLeft, List.of(chef.hands), stations,
                 tableViews, queueViews);
+    }
+
+    /** 단계, VIP, 강화 단계 (STORE_INFO, 강화 단계는 상점 기능 전까지 0) */
+    public StoreInfo storeInfo(int slot) {
+        List<Boolean> vipTables = new ArrayList<>();
+        for (Table t : tables) {
+            vipTables.add(t.customer != null && t.customer.vip);
+        }
+        List<Boolean> vipQueue = new ArrayList<>();
+        for (Customer c : queue) {
+            vipQueue.add(c.vip);
+        }
+        return new StoreInfo(slot, stage, vipTables, vipQueue, 0, 0, 0);
     }
 }
