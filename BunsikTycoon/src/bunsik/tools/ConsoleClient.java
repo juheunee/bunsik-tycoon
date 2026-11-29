@@ -37,7 +37,7 @@ public final class ConsoleClient {
                 try {
                     String line;
                     while ((line = in.readLine()) != null) {
-                        if (showState || !line.startsWith("STATE")) {
+                        if (showState || !(line.startsWith("STATE|") || line.startsWith("STORE_INFO|"))) {
                             System.out.println("◀ " + line);
                         }
                     }
