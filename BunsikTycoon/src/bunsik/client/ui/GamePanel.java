@@ -21,6 +21,7 @@ public final class GamePanel extends JPanel {
     private String notice="서버 시작 대기 중",nickname="사장님",otherName="상대";
     private int countdown=-1;
     private boolean paused;
+    private double moveRate=1;
     private final JButton exit, opponentButton, chatToggle;
     private ChatPanel chat;
     private boolean chatCollapsed;
@@ -91,8 +92,10 @@ public final class GamePanel extends JPanel {
         }
         int nearest=-1;
         double best=StoreLayout.TABLE_REACH;
-        for (int i=0;i<StoreLayout.TABLES.size();i++) {
-            double distance=StoreLayout.distance(StoreLayout.TABLES.get(i),currentX,currentY);
+        // 열린 테이블(STATE로 받은 개수)만 상호작용 대상, 좌표는 테이블 수에 맞는 배치
+        var positions=StoreLayout.tablesFor(state.tables().size());
+        for (int i=0;i<state.tables().size();i++) {
+            double distance=StoreLayout.distance(positions.get(i),currentX,currentY);
             if (distance<best) {
                 nearest=i;
                 best=distance;
@@ -117,6 +120,8 @@ public final class GamePanel extends JPanel {
 
     public GamePanel(Consumer<Message> sender,Runnable onExit) {
         this.sender=sender;setLayout(null);setPreferredSize(new Dimension(1200,700));UiKit.style(this);setFocusable(true);
+        // 한글 입력 모드에서도 WASD, B, H, P 키가 동작하도록 게임 화면의 입력기 사용 해제 (채팅 입력창은 별도 컴포넌트라 한글 입력 유지)
+        enableInputMethods(false);
         exit=UiKit.button("나가기",new Color(103,69,47),onExit);add(exit);exit.setFocusable(false);
         opponentButton=UiKit.button("상대 식당 숨기기",new Color(103,69,47),()-> {
             toggleOpponent();
@@ -186,7 +191,7 @@ public final class GamePanel extends JPanel {
         if(blocked||choosingDiscard)return;
         int dx=(has("RIGHT","D")?1:0)-(has("LEFT","A")?1:0),dy=(has("DOWN","S")?1:0)-(has("UP","W")?1:0);
         if(dx==0&&dy==0)return;
-        double step=GameConfig.PLAYER_SPEED*GameConfig.INPUT_TICK_MS/1000.0/Math.hypot(dx,dy);
+        double step=GameConfig.PLAYER_SPEED*moveRate*GameConfig.INPUT_TICK_MS/1000.0/Math.hypot(dx,dy);
         x=StoreLayout.clampX((int)Math.round(x+dx*step));y=StoreLayout.clampY((int)Math.round(y+dy*step));
         if(dx!=0)left=dx<0;sender.accept(new Message(MessageType.MOVE,(int)x,(int)y,left));repaint();
     }
@@ -231,6 +236,8 @@ public final class GamePanel extends JPanel {
         repaint();
     }
     public void setPaused(boolean value){paused=value;repaint();}
+    // 이동 속도 강화 배율 (서버 STORE_INFO 기준, 기본 1)
+    public void setMoveRate(double value){moveRate=value;}
     public void countdown(int value){countdown=value;repaint();}
     public void setBlocked(boolean value){blocked=value;pressed.clear();if(value){clearPending();choosingDiscard=false;}}
     public void resetSessionInput(){clearInput();clearPending();hideOpponent=false;refreshOpponentButton();}
@@ -281,7 +288,7 @@ public final class GamePanel extends JPanel {
         } else if (versus) {
             drawVersusStore(g,state,10,98,1180,566,(int)x,(int)y,left,hint);
         } else drawStore(g,state,165,98,870,566,(int)x,(int)y,left,hint);
-        Sprites.center(g,"방향키/WASD 이동   SPACE 조리 · 픽업 · 주문 · 서빙 · 청소   ESC 나가기"
+        Sprites.center(g,"방향키/WASD 이동   SPACE 조리 · 픽업 · 주문 · 서빙 · 청소   B 상점   ESC 나가기"
                 +(versus?"   H 상대 식당 표시 전환":""),600,690,12,UiKit.CREAM);
         // 서버 PAUSE 상태 표시 (서버 안내 문구는 정지 화면 위에 보이도록 먼저 그림)
         if(paused){g.setColor(new Color(0,0,0,120));g.fillRect(0,92,1200,578);Sprites.center(g,versus?"잠시 멈춤":"일시 정지 (P: 계속)",600,400,40,Color.WHITE);}

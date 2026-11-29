@@ -23,6 +23,10 @@ public final class GameFrame extends JFrame {
     private final Timer readyTimeout = new Timer(10000, e -> showTitle("서버의 준비 상태 응답을 받지 못했습니다."));
     private int playerCount;
     private boolean paused;
+    // 내 식당의 최신 STORE_INFO (상점 단계, 이동 속도 강화), 새 경기마다 초기화
+    private StoreInfo info;
+    // 처음 B키를 누를 때 생성
+    private ShopPanel shop;
     private TitlePanel.Connection connection;
     public GameFrame(boolean preview) {
         super("도전! 분식왕");
@@ -35,6 +39,8 @@ public final class GameFrame extends JFrame {
         });
         // 일시정지 요청은 혼자 하기 영업 중에만 보내고, 실제 정지는 서버의 PAUSE 응답으로 반영
         game.bind("P",false,()->{if(playerCount==1&&phase==Phase.PLAYING)send(new Message(MessageType.PAUSE,!paused));});
+        // 골드 상점 열기와 닫기 (영업 중에만)
+        game.bind("B",false,()->{if(phase==Phase.PLAYING)toggleShop();});
         startTimeout.setRepeats(false);
         readyTimeout.setRepeats(false);
         title=new TitlePanel(this::connect,preview ? ()->preview("식당") : null);
@@ -108,6 +114,26 @@ public final class GameFrame extends JFrame {
 
     private void updateInput() {
         game.setBlocked(phase != Phase.PLAYING || paused);
+        if (shop != null && phase != Phase.PLAYING) shop.setVisible(false);
+    }
+
+    /** 상점 창 열기, 닫기 (창은 게임 화면 오른쪽 위에 표시) */
+    private void toggleShop() {
+        if (shop == null) shop = new ShopPanel(this, type -> send(new Message(MessageType.BUY, type.name())));
+        if (shop.isVisible()) {
+            shop.setVisible(false);
+            return;
+        }
+        refreshShop();
+        shop.setLocation(getX() + getWidth() - shop.getWidth() - 24, getY() + 110);
+        shop.setVisible(true);
+    }
+
+    /** 골드는 STATE, 강화 단계는 STORE_INFO 기준으로 상점 버튼 갱신 */
+    private void refreshShop() {
+        if (shop == null || info == null) return;
+        var state = game.state();
+        shop.refresh(state.gold(), info.moveLevel(), info.cookLevel(), info.tableLevel());
     }
 
     private void setPaused(boolean value) {
@@ -167,6 +193,8 @@ public final class GameFrame extends JFrame {
                         game.setChatPanel(chat);
                     }
                     setPaused(false);
+                    info = null;
+                    game.setMoveRate(1);
                     phase = Phase.COUNTDOWN;
                     setTitle("도전! 분식왕");
                     game.names(m.get(slot + 2), count == 2 ? m.get(3 - slot) : "상대");
@@ -194,6 +222,7 @@ public final class GameFrame extends JFrame {
                     }
                     game.setState(state);
                     hasState = true;
+                    refreshShop();
                     beginIfReady();
                     if (phase == Phase.PLAYING && state.timeLeftMs() == 0) waitForResult();
                 }
@@ -226,6 +255,15 @@ public final class GameFrame extends JFrame {
                     if (phase != Phase.COUNTDOWN && phase != Phase.PLAYING && phase != Phase.ENDING) return;
                     setPaused(m.getBool(0));
                     updateInput();
+                }
+                case STORE_INFO -> {
+                    if (phase != Phase.COUNTDOWN && phase != Phase.PLAYING && phase != Phase.ENDING) return;
+                    var next = StoreInfo.fromMessage(m);
+                    if (next.slot() != slot) return;
+                    info = next;
+                    // 서버가 인정한 이동 속도 단계를 내 화면의 이동에도 같은 배율로 반영
+                    game.setMoveRate(UpgradeType.moveSpeedRate(next.moveLevel()));
+                    refreshShop();
                 }
                 default -> { }
             }
