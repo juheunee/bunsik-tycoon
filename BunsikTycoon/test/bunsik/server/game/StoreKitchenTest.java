@@ -17,7 +17,7 @@ public final class StoreKitchenTest {
     }
 
     private static void testCookingAndServing() {
-        Store store = new Store(0);
+        Store store = new Store(15); // 단계별 손님 간격에서 35초까지 서로 다른 두 주문과 대기줄 2명이 나오는 seed
         store.begin(0);
         long now = 35000;
         for (long tick = 1000; tick <= now; tick += 1000) store.update(tick);
