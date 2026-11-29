@@ -127,10 +127,16 @@ public final class GameFrame extends JFrame {
                 }
                 case LOBBY -> {
                     if (!isVersus() || myId < 1
-                            || (phase != Phase.CONNECTING && phase != Phase.LOBBY && phase != Phase.RESULT)) return;
+                            || (phase != Phase.CONNECTING && phase != Phase.LOBBY
+                                    && phase != Phase.RESULT && phase != Phase.COUNTDOWN)) return;
                     lobby.update(m, myId);
                     if (!lobby.isAwaitingReady()) readyTimeout.stop();
-                    if (phase == Phase.RESULT) {
+                    // 카운트다운 중 LOBBY: 상대 퇴장으로 경기 취소, 대기실 복귀
+                    if (phase == Phase.COUNTDOWN) {
+                        startTimeout.stop();
+                        setPaused(false);
+                        openLobby();
+                    } else if (phase == Phase.RESULT) {
                         result.setRetryEnabled(lobby.hasLocalPlayer());
                     } else if (phase == Phase.CONNECTING && lobby.hasLocalPlayer()) {
                         startTimeout.stop();
@@ -200,8 +206,7 @@ public final class GameFrame extends JFrame {
                     game.serverNotice(m.get(0));
                 }
                 case GAME_OVER -> {
-                    // 카운트다운 중 상대가 끊기면 서버가 바로 결과를 보냄
-                    if (phase != Phase.COUNTDOWN && phase != Phase.PLAYING && phase != Phase.ENDING) return;
+                    if (phase != Phase.PLAYING && phase != Phase.ENDING) return;
                     if (m.getInt(1) != playerCount) throw new IllegalArgumentException("Invalid result count");
                     startTimeout.stop();
                     result.showResult(m, slot);
