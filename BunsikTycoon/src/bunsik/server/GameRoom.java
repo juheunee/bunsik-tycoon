@@ -189,6 +189,18 @@ public final class GameRoom {
         finished = true;
         broadcast(gameOverMessage(winner));
         server.log("게임 종료" + (versus ? " (승자 슬롯: " + winner + ")" : ""));
+        closeRoom();
+    }
+
+    /** 카운트다운 중 상대 퇴장: GAME_OVER 없이 방 정리 후 대기실 복귀 (결과 없음) */
+    private void cancelBeforeStart() {
+        finished = true;
+        server.log("카운트다운 중 퇴장으로 경기 취소");
+        closeRoom();
+    }
+
+    /** 방 해제, 게임 루프 종료, 종료 후 작업(대기실 복귀) 실행 */
+    private void closeRoom() {
         for (ClientHandler p : players) {
             p.leaveRoom(this);
         }
@@ -236,7 +248,7 @@ public final class GameRoom {
         }
     }
 
-    /** 전원 퇴장: 즉시 정리, 카운트다운 중 상대 끊김: 즉시 남은 사람 승리, 영업 중: 정지와 안내 후 3초 뒤 승리 */
+    /** 전원 퇴장: 즉시 정리, 카운트다운 중 상대 끊김: 결과 없이 경기 취소, 영업 중: 정지와 안내 후 3초 뒤 승리 */
     private void handleLeft(int leftSlot) {
         if (finished || closing) {
             return;
@@ -253,7 +265,7 @@ public final class GameRoom {
             return;
         }
         if (!started) {
-            endGame(remaining);
+            cancelBeforeStart();
             return;
         }
         closing = true;
