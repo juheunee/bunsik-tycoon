@@ -10,9 +10,11 @@ import bunsik.common.StoreLayout;
 import bunsik.common.StoreSnapshot;
 import bunsik.common.StoreSnapshot.Hand;
 import bunsik.common.TableState;
+import bunsik.common.UpgradeType;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.EnumMap;
 import java.util.Iterator;
@@ -25,7 +27,10 @@ public final class Store {
     private final Chef chef = new Chef();
     // An absent station is idle. A zero deadline means the food is ready to pick up.
     private final EnumMap<Menu, Long> cookEndsAt = new EnumMap<>(Menu.class);
-    private final Table[] tables = new Table[GameConfig.TABLE_COUNT];
+    private final Table[] tables = new Table[GameConfig.MAX_TABLE_COUNT];
+    private final EnumMap<UpgradeType, Integer> levels = new EnumMap<>(UpgradeType.class);
+    // 손님이 앉을 수 있는 테이블 수 (테이블 추가 강화마다 1개씩, 앞에서부터)
+    private int openTables = GameConfig.TABLE_COUNT;
     private final Deque<Customer> queue = new ArrayDeque<>();
     private final List<Message> events = new ArrayList<>();
 
@@ -47,6 +52,14 @@ public final class Store {
         for (int i = 0; i < tables.length; i++) {
             tables[i] = new Table();
         }
+        for (UpgradeType u : UpgradeType.values()) {
+            levels.put(u, 0);
+        }
+    }
+
+    /** 열린 테이블만 (테이블 추가 강화 전에는 앞 4개) */
+    private List<Table> open() {
+        return Arrays.asList(tables).subList(0, openTables);
     }
 
     public void begin(long now) {
@@ -112,7 +125,7 @@ public final class Store {
                 leaveAngry();
             }
         }
-        for (Table t : tables) {
+        for (Table t : open()) {
             boolean waiting = t.state == TableState.WAITING_ORDER || t.state == TableState.WAITING_FOOD;
             if (waiting && t.customer.patience(now) <= 0) {
                 t.clear();
@@ -129,7 +142,7 @@ public final class Store {
     }
 
     private void seatCustomers() {
-        for (Table t : tables) {
+        for (Table t : open()) {
             if (queue.isEmpty()) {
                 return;
             }
@@ -141,7 +154,7 @@ public final class Store {
     }
 
     private void finishMeals(long now) {
-        for (Table t : tables) {
+        for (Table t : open()) {
             if (t.state == TableState.EATING && now >= t.customer.eatEndAt) {
                 Customer c = t.customer;
                 int price = c.menu.price * (c.vip ? DifficultyConfig.VIP_PRICE_MULTIPLIER : 1);
@@ -171,6 +184,7 @@ public final class Store {
             case INTERACT -> onInteract(m.getInt(0), m.getInt(1), now);
             case COOK -> onCook(Menu.valueOf(m.get(0)), now);
             case DISCARD -> onDiscard(m.getInt(0), now);
+            case BUY -> onBuy(UpgradeType.valueOf(m.get(0)), now);
             default -> {
             }
         }
@@ -328,8 +342,40 @@ public final class Store {
         } else if (cookEndsAt.containsKey(menu)) {
             toast("조리대에 음식이 있어요.");
         } else {
-            cookEndsAt.put(menu, now + menu.cookTimeMs);
+            cookEndsAt.put(menu, now + cookTimeMs(menu));
         }
+    }
+
+    /** 요리 속도 강화 반영 조리 시간 */
+    private long cookTimeMs(Menu menu) {
+        return Math.round(menu.cookTimeMs * UpgradeType.cookTimeRate(levels.get(UpgradeType.COOK_SPEED)));
+    }
+
+    /** BUY|강화종류: 최고 단계, 남은 테이블 자리, 골드 확인 후 골드 차감과 효과 적용 */
+    private void onBuy(UpgradeType type, long now) {
+        if (!running(now)) {
+            return;
+        }
+        int level = levels.get(type);
+        if (level >= type.maxLevel()) {
+            toast("이미 최고 단계예요");
+            return;
+        }
+        if (type == UpgradeType.TABLE && openTables >= tables.length) {
+            toast("더 놓을 자리가 없어요");
+            return;
+        }
+        int price = type.priceFor(level);
+        if (gold < price) {
+            toast("골드가 부족해요 (필요: " + price + "G)");
+            return;
+        }
+        gold -= price;
+        levels.put(type, level + 1);
+        if (type == UpgradeType.TABLE) {
+            openTables++;
+        }
+        toast(type.label + " " + (level + 1) + "단계 구매! -" + price + "G");
     }
 
     // ===== 결과 조회 =====
@@ -385,6 +431,10 @@ public final class Store {
         return stage;
     }
 
+    public int level(UpgradeType type) {
+        return levels.get(type);
+    }
+
     public int angryCount() {
         return angry;
     }
@@ -401,12 +451,13 @@ public final class Store {
         return chef.y;
     }
 
-    /** 범위 안 가장 가까운 테이블 번호 (없으면 -1) */
-    private static int nearestTable(int x, int y) {
+    /** 범위 안 가장 가까운 열린 테이블 번호 (없으면 -1) */
+    private int nearestTable(int x, int y) {
         int best = -1;
         double bestDist = StoreLayout.TABLE_REACH;
-        for (int i = 0; i < StoreLayout.TABLES.size(); i++) {
-            StoreLayout.Position p = StoreLayout.TABLES.get(i);
+        List<StoreLayout.Position> positions = StoreLayout.tablesFor(openTables);
+        for (int i = 0; i < openTables; i++) {
+            StoreLayout.Position p = positions.get(i);
             double d = Math.hypot(x - p.x(), y - p.y());
             if (d < bestDist) {
                 best = i;
@@ -423,7 +474,7 @@ public final class Store {
                 : Math.clamp(endsAt - now, 1L, (long) menu.cookTimeMs)));
 
         List<StoreSnapshot.TableView> tableViews = new ArrayList<>();
-        for (Table t : tables) {
+        for (Table t : open()) {
             Menu menu = null;
             int patience = -1;
             int appearance = 0;
@@ -451,16 +502,23 @@ public final class Store {
                 tableViews, queueViews);
     }
 
-    /** 단계, VIP, 강화 단계 (STORE_INFO, 강화 단계는 상점 기능 전까지 0) */
+    /** 단계, VIP, 강화 단계 (STORE_INFO) */
     public StoreInfo storeInfo(int slot) {
         List<Boolean> vipTables = new ArrayList<>();
-        for (Table t : tables) {
+        for (Table t : open()) {
             vipTables.add(t.customer != null && t.customer.vip);
         }
         List<Boolean> vipQueue = new ArrayList<>();
         for (Customer c : queue) {
             vipQueue.add(c.vip);
         }
-        return new StoreInfo(slot, stage, vipTables, vipQueue, 0, 0, 0);
+        return new StoreInfo(
+                slot,
+                stage,
+                vipTables,
+                vipQueue,
+                levels.get(UpgradeType.MOVE_SPEED),
+                levels.get(UpgradeType.COOK_SPEED),
+                levels.get(UpgradeType.TABLE));
     }
 }
