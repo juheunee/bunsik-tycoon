@@ -35,6 +35,9 @@ public final class StoreLayout {
     }
     public static final List<Position> QUEUE = List.of(new Position(55, 210),
             new Position(55, 265), new Position(55, 320));
+    // 화면 표시용 손님 입장점과 테이블 뒤 좌석 기준. 서버 판정 좌표는 바꾸지 않는다.
+    public static final Position CUSTOMER_ENTRY = new Position(55, 430);
+    public static final int CUSTOMER_SEAT_OFFSET_Y = 35;
     public static int clampX(int x) { return Math.max(PLAYER_RADIUS, Math.min(WIDTH - PLAYER_RADIUS, x)); }
     public static int clampY(int y) { return Math.max(120, Math.min(HEIGHT - PLAYER_RADIUS, y)); }
     public static double distance(Position position, int x, int y) {

@@ -9,5 +9,8 @@ if errorlevel 1 exit /b 1
 if not exist out\emoticons mkdir out\emoticons
 copy /Y BunsikTycoon\resources\emoticons\*.png out\emoticons\ >nul
 if errorlevel 1 exit /b 1
+if not exist out\sprites mkdir out\sprites
+copy /Y BunsikTycoon\resources\sprites\*.png out\sprites\ >nul
+if errorlevel 1 exit /b 1
 java -cp out bunsik.common.FoundationTest
 exit /b %errorlevel%

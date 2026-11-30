@@ -90,8 +90,16 @@ public final class Sprites {
         g.dispose();
     }
     public static void customer(Graphics2D g,int x,int y,int patience,int appearance) {
+        customer(g, x, y, patience, appearance, -1);
+    }
+
+    /** Walking changes only the leg image; clothing, face and patience stay data-driven. */
+    public static void customer(Graphics2D g,int x,int y,int patience,int appearance,int walkFrame) {
         g.setColor(new Color(0,0,0,40));g.fillOval(x-16,y+19,32,7);
-        g.setColor(new Color(60,45,35));g.fillRoundRect(x-10,y+8,7,16,4,4);g.fillRoundRect(x+4,y+8,7,16,4,4);
+        var legs = walkFrame < 0 ? java.util.Optional.<java.awt.image.BufferedImage>empty()
+                : image("/sprites/customer-step-" + (walkFrame & 1) + ".png");
+        if (legs.isPresent()) g.drawImage(legs.get(), x-18, y+2, null);
+        else {g.setColor(new Color(60,45,35));g.fillRoundRect(x-10,y+8,7,16,4,4);g.fillRoundRect(x+4,y+8,7,16,4,4);}
         g.setColor(Color.getHSBColor((appearance%20)/20f,.55f,.72f));g.fillRoundRect(x-17,y-17,34,32,12,12);
         g.setColor(new Color(255,208,160));g.fillOval(x-13,y-44,27,29);
         g.setColor(new Color(54,38,29));g.fillArc(x-14,y-48,28,24,0,180);

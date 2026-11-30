@@ -46,6 +46,8 @@ jobs:
           javac --release 21 -encoding UTF-8 -d out @out/sources.txt
           mkdir -p out/emoticons
           cp BunsikTycoon/resources/emoticons/*.png out/emoticons/
+          mkdir -p out/sprites
+          cp BunsikTycoon/resources/sprites/*.png out/sprites/
           find BunsikTycoon/test -name '*.java' > out/test-sources.txt
           javac --release 21 -encoding UTF-8 -cp out -d out @out/test-sources.txt
 
@@ -57,3 +59,8 @@ jobs:
             echo "== $class"
             xvfb-run -a java -cp out "$class"
           done
+
+      - name: JAR 이미지 리소스 확인
+        run: |
+          jar --create --file out/resources-check.jar --main-class bunsik.client.ClientMain -C out bunsik -C out emoticons -C out sprites
+          xvfb-run -a java -cp out/resources-check.jar bunsik.client.render.GameResourceTest
