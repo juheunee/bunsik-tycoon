@@ -7,10 +7,10 @@ import javax.swing.ImageIcon;
 
 /** The only emoticon codes that the game client sends and renders as images. */
 enum Emoticons {
-    SMILE(":smile:", "smile.png", "웃음"),
+    SMILE(":smile:", "smile.png", "눈물 흘리며 웃는 얼굴"),
+    CRY(":cry:", "cry.png", "우는 얼굴"),
     HEART(":heart:", "heart.png", "하트"),
-    BROKEN_HEART(":broken_heart:", "broken-heart.png", "깨진 하트"),
-    CRY(":cry:", "cry.png", "우는 얼굴");
+    BROKEN_HEART(":broken_heart:", "broken-heart.png", "깨진 하트");
 
     private static final Pattern CODE = Pattern.compile(":[^:\\s]+:");
     final String code;

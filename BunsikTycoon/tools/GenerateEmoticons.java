@@ -20,10 +20,15 @@ public final class GenerateEmoticons {
         g.setColor(new Color(255, 197, 67));
         g.fillOval(2, 2, 28, 28);
         g.setColor(new Color(95, 56, 49));
-        g.fillOval(9, 11, 3, 4);
-        g.fillOval(20, 11, 3, 4);
-        g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.draw(new Arc2D.Double(9, 10, 14, 13, 205, 130, Arc2D.OPEN));
+        g.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(new Arc2D.Double(7, 9, 8, 5, 0, 150, Arc2D.OPEN));
+        g.draw(new Arc2D.Double(17, 9, 8, 5, 30, 150, Arc2D.OPEN));
+        g.fillOval(10, 17, 12, 9);
+        g.setColor(new Color(232, 105, 112));
+        g.fillOval(13, 22, 6, 3);
+        g.setColor(new Color(57, 159, 237));
+        g.fillOval(4, 14, 4, 9);
+        g.fillOval(24, 14, 4, 9);
         g.dispose();
         ImageIO.write(smile, "png", directory.resolve("smile.png").toFile());
 
