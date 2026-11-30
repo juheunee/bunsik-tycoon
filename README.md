@@ -150,6 +150,8 @@ Windows PowerShell에서 `.\verify-game.cmd`를 실행하면 빌드와 자동 �
 mkdir -p out
 find BunsikTycoon/src -name '*.java' > out/sources.txt
 javac --release 21 -encoding UTF-8 -d out @out/sources.txt
+mkdir -p out/emoticons
+cp BunsikTycoon/resources/emoticons/*.png out/emoticons/
 ```
 
 저장소 루트의 서로 다른 터미널에서 서버는 `java -cp out bunsik.server.ServerMain`, 클라이언트는 `java -cp out bunsik.client.ClientMain`으로 실행합니다. 서버 창에서 **서버 시작**을 누른 뒤 클라이언트를 접속합니다.
@@ -512,7 +514,7 @@ STATE|0|128000|214|7|6|84|300|296|true|TTEOKBOKKI|DISH|GIMBAP:1700,SUNDAE:0|WAIT
 **제안서 기능 중 아직 안 한 것**
 - [ ] **2P H키 실전 확인**: 키를 길게 눌렀을 때 한 번만 전환되는지, 상대 식당 버튼 사용 후 이동·SPACE가 동작하는지 실제 키보드로 확인
 - [x] **게임 중 채팅 (주흔 jh)**: 기존 `CHAT` 규약으로 대기실·2P 게임방 채팅 중계, `Enter` 입력·전송 후 게임 조작 포커스 복귀와 채팅창 접기 구현. 자동 검사와 화면 확인 완료. 두 노트북 모두 새 클라이언트로 하는 교차 검증은 병합 후 진행
-- [ ] **이모티콘 채팅**: 이미지 대신 `:smile:` 같은 코드를 보내고 받는 쪽이 이미지로 바꿔 보여 주기
+- [x] **이모티콘 채팅 (주흔 jh)**: `:smile:`, `:heart:` 코드를 기존 CHAT 본문으로 전송하고 대기실·게임 채팅에 이미지로 표시. 허용되지 않은 코드는 전송 거절, 누락된 이미지는 코드 텍스트로 표시. 자동 검증 완료, 두 노트북 화면 확인 대기
 - [ ] **정식 연결 끊김 처리 (차민 cm)***: 상대에게 알림, 남은 사람 승리 처리 또는 대기실 복귀, 일시 정지 및 중단(시작 화면 복귀), 서버 종료 시 클라이언트 안내, 하트비트로 끊김 빨리 감지
   - 지금은 MVP 수준입니다. 나간 사람은 명단에서 빠지고, 남은 사람은 시간 끝까지 혼자 진행하며, 클라이언트는 끊기면 시작 화면으로 돌아갑니다.
 - [ ] **서버 로그 정식화 (차민 cm)**: 시간 표시, 파일 저장, 게임 결과 기록, 관리자 명령(`status`, `quit` 등)
@@ -542,7 +544,7 @@ STATE|0|128000|214|7|6|84|300|296|true|TTEOKBOKKI|DISH|GIMBAP:1700,SUNDAE:0|WAIT
 | 이주흔 | (작성 예정) |
 | 문차민 | (작성 예정) |
 
-- **외부 자료**: 현재 버전은 외부 이미지·코드를 사용하지 않습니다. 모든 그래픽은 `Sprites.java`에서 Java2D로 직접 그렸고, 게임 로직과 서버·클라이언트 네트워크 코드는 직접 작성했습니다.
+- **외부 자료**: 현재 버전은 외부 이미지·코드를 사용하지 않습니다. 식당 그래픽은 `Sprites.java`에서, 채팅 이모티콘 PNG는 `BunsikTycoon/tools/GenerateEmoticons.java`에서 직접 그렸습니다. 게임 로직과 서버·클라이언트 네트워크 코드도 직접 작성했습니다.
 - 외부 이미지를 추가하면 이 표에 출처를 기록합니다.
 
 | 자료 | 출처 | 사용 위치 |

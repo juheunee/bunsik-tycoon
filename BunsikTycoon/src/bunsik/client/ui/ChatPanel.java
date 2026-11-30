@@ -3,6 +3,7 @@ package bunsik.client.ui;
 import bunsik.common.ChatMessages;
 import bunsik.common.Message;
 import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.awt.event.InputMethodEvent;
 import java.awt.event.InputMethodListener;
 import java.awt.event.FocusAdapter;
@@ -10,11 +11,16 @@ import java.awt.event.FocusEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
 import javax.swing.*;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
+import javax.swing.text.StyledDocument;
 
 /** One conversation shared by the versus lobby and game on the same connection. */
 public final class ChatPanel extends JPanel {
-    private final JTextArea history = new JTextArea();
+    private final JTextPane history = new JTextPane();
     private final JTextField input = new JTextField();
     private final Consumer<Message> sender;
     private final Runnable afterGameInput;
@@ -28,11 +34,21 @@ public final class ChatPanel extends JPanel {
         setLayout(new BorderLayout(4, 4));
         setBorder(BorderFactory.createTitledBorder("채팅 · Enter"));
         history.setEditable(false);
-        history.setLineWrap(true);
-        history.setWrapStyleWord(true);
         JScrollPane scroll = new JScrollPane(history);
         add(scroll, BorderLayout.CENTER);
-        add(input, BorderLayout.SOUTH);
+        JPanel controls = new JPanel(new BorderLayout(4, 2));
+        JPanel choices = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
+        for (Emoticons emoticon : Emoticons.values()) {
+            JButton button = new JButton(emoticon.icon());
+            button.setText(emoticon.icon() == null ? emoticon.code : "");
+            button.setToolTipText(emoticon.label + " " + emoticon.code);
+            button.setFocusable(false);
+            button.addActionListener(e -> sendEmoticon(emoticon));
+            choices.add(button);
+        }
+        controls.add(choices, BorderLayout.NORTH);
+        controls.add(input, BorderLayout.SOUTH);
+        add(controls, BorderLayout.SOUTH);
         input.addActionListener(e -> submit());
         input.addFocusListener(new FocusAdapter() {
             @Override public void focusGained(FocusEvent e) {
@@ -86,6 +102,7 @@ public final class ChatPanel extends JPanel {
 
     private void submit() {
         if (!editing || composing || (gameMode && !enterArmed)) return;
+        if (Emoticons.hasUnsupportedCode(input.getText())) return;
         try {
             Message request = ChatMessages.request(input.getText());
             sender.accept(request);
@@ -94,6 +111,13 @@ public final class ChatPanel extends JPanel {
         } catch (IllegalArgumentException ignored) {
             // Keep invalid text available for editing. The protocol rejects blank/overlong text.
         }
+    }
+
+    private void sendEmoticon(Emoticons emoticon) {
+        beforeGameInput.run();
+        sender.accept(ChatMessages.request(emoticon.code));
+        input.setText("");
+        if (gameMode) finish();
     }
 
     public void cancel() {
@@ -110,7 +134,30 @@ public final class ChatPanel extends JPanel {
     public void append(Message message) {
         JScrollBar bar = ((JScrollPane) history.getParent().getParent()).getVerticalScrollBar();
         boolean atBottom = bar.getValue() + bar.getVisibleAmount() >= bar.getMaximum() - 8;
-        history.append(ChatMessages.display(message) + "\n");
+        String display = ChatMessages.display(message);
+        int prefixEnd = message.get(1).length() + 3;
+        StyledDocument document = history.getStyledDocument();
+        try {
+            document.insertString(document.getLength(), display.substring(0, prefixEnd), null);
+            String body = display.substring(prefixEnd);
+            Matcher matcher = Emoticons.codes(body);
+            int previous = 0;
+            while (matcher.find()) {
+                document.insertString(document.getLength(), body.substring(previous, matcher.start()), null);
+                Emoticons emoticon = Emoticons.byCode(matcher.group());
+                ImageIcon icon = emoticon == null ? null : emoticon.icon();
+                if (icon == null) document.insertString(document.getLength(), matcher.group(), null);
+                else {
+                    SimpleAttributeSet attributes = new SimpleAttributeSet();
+                    StyleConstants.setIcon(attributes, icon);
+                    document.insertString(document.getLength(), "\uFFFC", attributes);
+                }
+                previous = matcher.end();
+            }
+            document.insertString(document.getLength(), body.substring(previous) + "\n", null);
+        } catch (BadLocationException e) {
+            throw new IllegalStateException("Cannot append chat", e);
+        }
         if (atBottom) SwingUtilities.invokeLater(() -> bar.setValue(bar.getMaximum()));
     }
 

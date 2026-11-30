@@ -34,6 +34,10 @@ public final class GameChatIntegrationTest {
                 String expected = "CHAT|" + alphaId + "|Alpha|안녕 친구";
                 check(expected.equals(a.until(MessageType.CHAT, 3000).encode()), "sender receives one server echo");
                 check(expected.equals(b.until(MessageType.CHAT, 3000).encode()), "same lobby receives chat");
+                a.send(ChatMessages.request(":smile:"));
+                expected = "CHAT|" + alphaId + "|Alpha|:smile:";
+                check(expected.equals(a.until(MessageType.CHAT, 3000).encode()), "lobby emoticon echo");
+                check(expected.equals(b.until(MessageType.CHAT, 3000).encode()), "lobby peer receives emoticon code");
                 solo.noChat(450);
 
                 a.send(new Message(MessageType.CHAT, 999, "forged", "text"));
@@ -48,6 +52,10 @@ public final class GameChatIntegrationTest {
                 expected = "CHAT|" + alphaId + "|Alpha|경기 중";
                 check(expected.equals(a.until(MessageType.CHAT, 6000).encode()), "sender game echo");
                 check(expected.equals(b.until(MessageType.CHAT, 6000).encode()), "same game receives chat");
+                a.send(ChatMessages.request(":heart:"));
+                expected = "CHAT|" + alphaId + "|Alpha|:heart:";
+                check(expected.equals(a.until(MessageType.CHAT, 6000).encode()), "game emoticon echo");
+                check(expected.equals(b.until(MessageType.CHAT, 6000).encode()), "game peer receives emoticon code");
                 solo.noChat(350);
 
                 b.send(new Message(MessageType.LEAVE));
