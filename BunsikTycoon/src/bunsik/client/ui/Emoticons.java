@@ -8,7 +8,9 @@ import javax.swing.ImageIcon;
 /** The only emoticon codes that the game client sends and renders as images. */
 enum Emoticons {
     SMILE(":smile:", "smile.png", "웃음"),
-    HEART(":heart:", "heart.png", "하트");
+    HEART(":heart:", "heart.png", "하트"),
+    BROKEN_HEART(":broken_heart:", "broken-heart.png", "깨진 하트"),
+    CRY(":cry:", "cry.png", "우는 얼굴");
 
     private static final Pattern CODE = Pattern.compile(":[^:\\s]+:");
     final String code;
