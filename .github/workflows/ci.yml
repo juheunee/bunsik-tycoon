@@ -38,12 +38,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb fonts-nanum
 
-      # 외부 라이브러리와 빌드 도구 없이 src, test 전체를 Java 21 기준으로 컴파일
+      # src, test 전체를 Java 21 기준으로 컴파일하고 채팅 이미지 리소스를 클래스 경로에 복사
       - name: 빌드
         run: |
           mkdir -p out
           find BunsikTycoon/src -name '*.java' > out/sources.txt
           javac --release 21 -encoding UTF-8 -d out @out/sources.txt
+          mkdir -p out/emoticons
+          cp BunsikTycoon/resources/emoticons/*.png out/emoticons/
           find BunsikTycoon/test -name '*.java' > out/test-sources.txt
           javac --release 21 -encoding UTF-8 -cp out -d out @out/test-sources.txt
 
