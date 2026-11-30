@@ -47,7 +47,7 @@ public record StoreSnapshot(int slot, long timeLeftMs, int gold, int servedCusto
         queue = List.copyOf(queue);
         if (slot < 0 || slot > 1 || timeLeftMs < 0 || gold < 0 || servedCustomers < 0
                 || sales < 0 || satisfaction < -1 || satisfaction > 100 || hands.size() != 2
-                || tables.size() != GameConfig.TABLE_COUNT
+                || tables.size() < GameConfig.TABLE_COUNT || tables.size() > GameConfig.MAX_TABLE_COUNT
                 || queue.size() > GameConfig.QUEUE_CAPACITY)
             throw new IllegalArgumentException("Invalid store snapshot");
         for (var station : stations.entrySet()) {
