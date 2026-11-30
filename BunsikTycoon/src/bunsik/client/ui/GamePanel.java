@@ -4,6 +4,7 @@ import bunsik.common.*;
 import bunsik.common.Menu;
 import bunsik.client.render.StoreRenderer;
 import bunsik.client.render.Sprites;
+import bunsik.client.render.CustomerWalkAnimator;
 import java.awt.*;
 import java.awt.event.*;
 import java.util.HashSet;
@@ -16,6 +17,8 @@ public final class GamePanel extends JPanel {
     private final Set<String> pressed=new HashSet<>();
     private final Consumer<Message> sender;
     private final Timer timer;
+    private final CustomerWalkAnimator customers = new CustomerWalkAnimator();
+    private final CustomerWalkAnimator opponentCustomers = new CustomerWalkAnimator();
     private double x=state.chefX(),y=state.chefY();
     private boolean left,blocked=true,versus,hideOpponent,hDown,spaceDown,noticeBeforeState;
     private String notice="서버 시작 대기 중",nickname="사장님",otherName="상대";
@@ -152,7 +155,11 @@ public final class GamePanel extends JPanel {
         });
         bind("H",true,()->hDown=false);
         addFocusListener(new FocusAdapter(){@Override public void focusLost(FocusEvent e){clearInput();}});
-        timer=new Timer(GameConfig.INPUT_TICK_MS,e->tick());
+        timer=new Timer(GameConfig.INPUT_TICK_MS,e->{
+            tick();
+            long nowMs = System.nanoTime() / 1_000_000L;
+            if (customers.active(nowMs) || opponentCustomers.active(nowMs)) repaint();
+        });
     }
     public void bind(String key,boolean release,Runnable action) {
         String id=(release?"release-":"press-")+key;
@@ -201,6 +208,7 @@ public final class GamePanel extends JPanel {
                 || (pending.station() != null && !state.stations().containsKey(pending.station())
                         && next.stations().containsKey(pending.station()))
                 || tableChanged(next))) clearPending();
+        customers.observe(next, System.nanoTime() / 1_000_000L);
         state=next;
         if (pressed.isEmpty() || blocked) {
             x=next.chefX();
@@ -218,7 +226,11 @@ public final class GamePanel extends JPanel {
     public void serverNotice(String text){if(pending!=null)noticeBeforeState=true;notice(text);}
     public StoreSnapshot state(){return state;}
     public void names(String mine,String other){nickname=mine;otherName=other;repaint();}
-    public void opponent(StoreSnapshot next){opponent=next;repaint();}
+    public void opponent(StoreSnapshot next){
+        if (next == null) opponentCustomers.reset();
+        else opponentCustomers.observe(next, System.nanoTime() / 1_000_000L);
+        opponent=next;repaint();
+    }
     StoreSnapshot opponentState(){return opponent;}
     public void setVersus(boolean value) {
         versus = value;
@@ -240,7 +252,10 @@ public final class GamePanel extends JPanel {
     public void setMoveRate(double value){moveRate=value;}
     public void countdown(int value){countdown=value;repaint();}
     public void setBlocked(boolean value){blocked=value;pressed.clear();if(value){clearPending();choosingDiscard=false;}}
-    public void resetSessionInput(){clearInput();clearPending();hideOpponent=false;refreshOpponentButton();}
+    public void resetSessionInput(){
+        clearInput();clearPending();hideOpponent=false;
+        customers.reset();opponentCustomers.reset();refreshOpponentButton();
+    }
     public void clearInput(){pressed.clear();spaceDown=false;hDown=false;}
     public void notice(String text){notice=text;repaint();}
     @Override public void doLayout(){
@@ -273,21 +288,22 @@ public final class GamePanel extends JPanel {
         Interaction target=blocked?null:target();
         String hint=choosingDiscard?"← "+state.hands().get(0).label()+", → "+state.hands().get(1).label()
                 :pending!=null?"서버 응답 대기":target==null?"":target.hint();
+        long nowMs = System.nanoTime() / 1_000_000L;
         if (split) {
             Sprites.text(g,"상대 식당 · "+otherName,615,82,14,Sprites.YELLOW);
-            drawVersusStore(g,state,10,150,580,510,(int)x,(int)y,left,hint);
+            drawVersusStore(g,state,10,150,580,510,(int)x,(int)y,left,hint,customers,nowMs);
             if (opponent == null) {
                 Sprites.center(g,"상대 식당 상태를 기다리는 중",900,400,18,UiKit.CREAM);
             } else {
                 String satisfaction = opponent.satisfaction()<0 ? "-" : opponent.satisfaction()+"%";
                 Sprites.text(g,"골드 "+opponent.gold()+" · 손님 "+opponent.servedCustomers()+" · 판매 "
                         +opponent.sales()+" · 만족도 "+satisfaction,615,138,13,UiKit.CREAM);
-                drawVersusStore(g,opponent,610,150,580,510,opponent.chefX(),opponent.chefY(),opponent.facingLeft(),"");
+                drawVersusStore(g,opponent,610,150,580,510,opponent.chefX(),opponent.chefY(),opponent.facingLeft(),"",opponentCustomers,nowMs);
             }
             g.setColor(new Color(19,12,8));g.fillRect(598,92,4,578);
         } else if (versus) {
-            drawVersusStore(g,state,10,98,1180,566,(int)x,(int)y,left,hint);
-        } else drawStore(g,state,165,98,870,566,(int)x,(int)y,left,hint);
+            drawVersusStore(g,state,10,98,1180,566,(int)x,(int)y,left,hint,customers,nowMs);
+        } else drawStore(g,state,165,98,870,566,(int)x,(int)y,left,hint,customers,nowMs);
         Sprites.center(g,"방향키/WASD 이동   SPACE 조리 · 픽업 · 주문 · 서빙 · 청소   B 상점   ESC 나가기"
                 +(versus?"   H 상대 식당 표시 전환":""),600,690,12,UiKit.CREAM);
         // 서버 PAUSE 상태 표시 (서버 안내 문구는 정지 화면 위에 보이도록 먼저 그림)
@@ -297,21 +313,22 @@ public final class GamePanel extends JPanel {
         g.dispose();
     }
     private void drawVersusStore(Graphics2D g,StoreSnapshot snapshot,int bx,int by,int w,int h,
-                                 int chefX,int chefY,boolean facingLeft,String hint) {
+                                 int chefX,int chefY,boolean facingLeft,String hint,
+                                 CustomerWalkAnimator animator,long nowMs) {
         double canvasX = getWidth()/1200.0;
         double canvasY = getHeight()/700.0;
         double scale = Math.min(w*canvasX/StoreLayout.WIDTH,h*canvasY/StoreLayout.HEIGHT);
         double width = scale*StoreLayout.WIDTH/canvasX;
         double height = scale*StoreLayout.HEIGHT/canvasY;
-        drawStore(g,snapshot,bx+(w-width)/2,by+(h-height)/2,width,height,chefX,chefY,facingLeft,hint);
+        drawStore(g,snapshot,bx+(w-width)/2,by+(h-height)/2,width,height,chefX,chefY,facingLeft,hint,animator,nowMs);
     }
     private static void drawStore(Graphics2D g,StoreSnapshot state,double bx,double by,double w,double h,
-                                  int x,int y,boolean left,String hint){
+                                  int x,int y,boolean left,String hint,CustomerWalkAnimator animator,long nowMs){
         Graphics2D room=(Graphics2D)g.create();
         room.translate(bx,by);
         room.scale(w/StoreLayout.WIDTH,h/StoreLayout.HEIGHT);
         room.clipRect(0,0,StoreLayout.WIDTH,StoreLayout.HEIGHT);
-        StoreRenderer.paint(room,state,x,y,left,g2->KitchenOverlay.paint(g2,state),hint);
+        StoreRenderer.paint(room,state,x,y,left,g2->KitchenOverlay.paint(g2,state),hint,animator,nowMs);
         room.dispose();
     }
 }

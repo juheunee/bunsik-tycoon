@@ -3,12 +3,18 @@ package bunsik.client.render;
 import bunsik.common.*;
 import bunsik.common.Menu;
 import java.awt.*;
+import java.util.List;
 import java.util.function.Consumer;
 
 public final class StoreRenderer {
     private StoreRenderer() { }
     public static void paint(Graphics2D g,StoreSnapshot state,int x,int y,boolean left, Consumer<Graphics2D> kitchen, String action) {
+        paint(g, state, x, y, left, kitchen, action, null, 0);
+    }
+    public static void paint(Graphics2D g,StoreSnapshot state,int x,int y,boolean left,
+            Consumer<Graphics2D> kitchen, String action, CustomerWalkAnimator animator, long nowMs) {
         Sprites.quality(g);
+        List<CustomerWalkAnimator.Visible> moving = animator == null ? List.of() : animator.visible(nowMs);
         g.setColor(new Color(56,37,25));g.fillRect(0,0,640,480);
         for(int ty=0;ty<480;ty+=36)for(int tx=0;tx<640;tx+=36){g.setColor((ty/36+tx/36)%2==0?new Color(255,246,222):new Color(244,221,176));g.fillRect(tx,ty,36,36);g.setColor(new Color(209,186,149));g.drawRect(tx,ty,36,36);}
         g.setColor(new Color(224,218,202));g.fillRect(12,92,92,380);
@@ -20,8 +26,23 @@ public final class StoreRenderer {
         if (kitchen==null) Sprites.kitchen(g);
         else kitchen.accept(g);
         var tablePositions=StoreLayout.tablesFor(state.tables().size());
-        for(int i=0;i<state.tables().size();i++){var p=tablePositions.get(i);Sprites.table(g,p.x(),p.y(),i+1,state.tables().get(i));}
-        for(int i=0;i<state.queue().size();i++){var p=StoreLayout.QUEUE.get(i);var c=state.queue().get(i);Sprites.customer(g,p.x(),p.y(),c.patience(),c.appearance());}
+        for(int i=0;i<state.tables().size();i++){
+            var p=tablePositions.get(i);
+            boolean walking = isWalking(moving, CustomerWalkAnimator.Destination.TABLE, i);
+            var table = walking ? new StoreSnapshot.TableView(TableState.EMPTY, null, -1, 0, 0) : state.tables().get(i);
+            Sprites.table(g,p.x(),p.y(),i+1,table);
+        }
+        for(int i=0;i<state.queue().size();i++){
+            boolean walking = isWalking(moving, CustomerWalkAnimator.Destination.QUEUE, i);
+            if (!walking) {var p=StoreLayout.QUEUE.get(i);var c=state.queue().get(i);Sprites.customer(g,p.x(),p.y(),c.patience(),c.appearance());}
+        }
+        for (var customer : moving) {
+            int patience = customer.destination() == CustomerWalkAnimator.Destination.QUEUE
+                    ? state.queue().get(customer.index()).patience()
+                    : state.tables().get(customer.index()).patience();
+            Sprites.customer(g,(int)Math.round(customer.x()),(int)Math.round(customer.y()),
+                    patience,customer.appearance(),customer.frame());
+        }
         Sprites.chef(g, x, y, left, state.hands().get(0), state.hands().get(1));
         if (!action.isEmpty()) {
             int hintX=Math.max(65,Math.min(StoreLayout.WIDTH-65,x));
@@ -39,5 +60,13 @@ public final class StoreRenderer {
         Sprites.rounded(g,540,21,56,22,3,Sprites.RED,null);Sprites.center(g,"주 방",568,37,13,Color.WHITE);
         g.setColor(Sprites.RED);g.fillRect(0,68,640,10);g.setColor(new Color(255,208,60));g.fillRect(0,65,640,3);
         g.setColor(new Color(125,137,139));g.setStroke(new BasicStroke(4));g.drawRect(1,1,637,477);
+    }
+
+    private static boolean isWalking(List<CustomerWalkAnimator.Visible> moving,
+            CustomerWalkAnimator.Destination destination, int index) {
+        for (var customer : moving) {
+            if (customer.destination() == destination && customer.index() == index) return true;
+        }
+        return false;
     }
 }
