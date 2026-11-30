@@ -42,6 +42,10 @@ public final class GameChatIntegrationTest {
                 expected = "CHAT|" + alphaId + "|Alpha|:cry:";
                 check(expected.equals(b.until(MessageType.CHAT, 3000).encode()), "lobby peer receives crying face");
                 a.until(MessageType.CHAT, 3000);
+                a.send(ChatMessages.request(":fire:"));
+                expected = "CHAT|" + alphaId + "|Alpha|:fire:";
+                check(expected.equals(a.until(MessageType.CHAT, 3000).encode()), "lobby fire echo");
+                check(expected.equals(b.until(MessageType.CHAT, 3000).encode()), "lobby peer receives fire");
                 solo.noChat(450);
 
                 a.send(new Message(MessageType.CHAT, 999, "forged", "text"));
@@ -64,6 +68,10 @@ public final class GameChatIntegrationTest {
                 expected = "CHAT|" + alphaId + "|Alpha|:broken_heart:";
                 check(expected.equals(a.until(MessageType.CHAT, 6000).encode()), "game broken heart echo");
                 check(expected.equals(b.until(MessageType.CHAT, 6000).encode()), "game peer receives broken heart");
+                a.send(ChatMessages.request(":trophy:"));
+                expected = "CHAT|" + alphaId + "|Alpha|:trophy:";
+                check(expected.equals(a.until(MessageType.CHAT, 6000).encode()), "game trophy echo");
+                check(expected.equals(b.until(MessageType.CHAT, 6000).encode()), "game peer receives trophy");
                 solo.noChat(350);
 
                 b.send(new Message(MessageType.LEAVE));

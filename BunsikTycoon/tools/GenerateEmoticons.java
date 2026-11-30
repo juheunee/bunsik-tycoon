@@ -20,15 +20,10 @@ public final class GenerateEmoticons {
         g.setColor(new Color(255, 197, 67));
         g.fillOval(2, 2, 28, 28);
         g.setColor(new Color(95, 56, 49));
-        g.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.draw(new Arc2D.Double(7, 9, 8, 5, 0, 150, Arc2D.OPEN));
-        g.draw(new Arc2D.Double(17, 9, 8, 5, 30, 150, Arc2D.OPEN));
-        g.fillOval(10, 17, 12, 9);
-        g.setColor(new Color(232, 105, 112));
-        g.fillOval(13, 22, 6, 3);
-        g.setColor(new Color(57, 159, 237));
-        g.fillOval(4, 14, 4, 9);
-        g.fillOval(24, 14, 4, 9);
+        g.fillOval(9, 11, 3, 4);
+        g.fillOval(20, 11, 3, 4);
+        g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(new Arc2D.Double(9, 10, 14, 13, 205, 130, Arc2D.OPEN));
         g.dispose();
         ImageIO.write(smile, "png", directory.resolve("smile.png").toFile());
 
@@ -94,6 +89,53 @@ public final class GenerateEmoticons {
         g.fillOval(22, 17, 4, 8);
         g.dispose();
         ImageIO.write(cry, "png", directory.resolve("cry.png").toFile());
+
+        BufferedImage fire = canvas();
+        g = fire.createGraphics();
+        smooth(g);
+        Path2D flame = new Path2D.Double();
+        flame.moveTo(16, 30);
+        flame.curveTo(5, 28, 3, 19, 9, 12);
+        flame.curveTo(9, 17, 12, 18, 14, 17);
+        flame.curveTo(13, 10, 18, 8, 19, 2);
+        flame.curveTo(21, 9, 27, 13, 26, 19);
+        flame.curveTo(29, 24, 24, 30, 16, 30);
+        flame.closePath();
+        g.setColor(new Color(235, 93, 42));
+        g.fill(flame);
+        Path2D core = new Path2D.Double();
+        core.moveTo(16, 29);
+        core.curveTo(10, 28, 10, 23, 13, 19);
+        core.curveTo(13, 23, 16, 22, 17, 15);
+        core.curveTo(23, 22, 22, 28, 16, 29);
+        core.closePath();
+        g.setColor(new Color(255, 208, 73));
+        g.fill(core);
+        g.dispose();
+        ImageIO.write(fire, "png", directory.resolve("fire.png").toFile());
+
+        BufferedImage trophy = canvas();
+        g = trophy.createGraphics();
+        smooth(g);
+        g.setColor(new Color(204, 131, 43));
+        g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(new Arc2D.Double(2, 6, 12, 15, 90, 180, Arc2D.OPEN));
+        g.draw(new Arc2D.Double(18, 6, 12, 15, 270, 180, Arc2D.OPEN));
+        Path2D cup = new Path2D.Double();
+        cup.moveTo(7, 5);
+        cup.lineTo(25, 5);
+        cup.curveTo(25, 17, 23, 22, 16, 23);
+        cup.curveTo(9, 22, 7, 17, 7, 5);
+        cup.closePath();
+        g.setColor(new Color(246, 187, 57));
+        g.fill(cup);
+        g.setColor(new Color(255, 223, 112));
+        g.fillOval(10, 8, 6, 11);
+        g.setColor(new Color(204, 131, 43));
+        g.fillRect(14, 21, 4, 6);
+        g.fillRoundRect(8, 26, 16, 4, 3, 3);
+        g.dispose();
+        ImageIO.write(trophy, "png", directory.resolve("trophy.png").toFile());
     }
 
     private static BufferedImage canvas() { return new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB); }
