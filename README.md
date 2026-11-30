@@ -528,6 +528,7 @@ STATE|0|128000|214|7|6|84|300|296|true|TTEOKBOKKI|DISH|GIMBAP:1700,SUNDAE:0|WAIT
 
 **그래픽·편의**
 - [x] **A9 게임 그래픽 리소스 (주흔 jh)**: 기존 식당 그림을 유지하며 직접 제작한 손님 다리 2프레임과 화면 전용 입구→대기줄→테이블 이동 애니메이션 적용. 클래스패스·JAR·누락 리소스 검증 완료
+- [x] **음식 배치 시안 (주흔 jh)**: v2 식당 화면의 음식·조리 상태 아이콘을 유지하고 싱크대·쓰레기통 배치만 수정한 미리보기와 필요 리소스를 `docs/food-layout-preview/`에 보관. 실제 게임 UI 적용은 후속 작업
 - [ ] **외부 이미지로 교체**: `Sprites.java`의 각 메서드를 `drawImage`로 바꾸고, 이미지는 `resources/` 폴더에 모아 **출처를 따로 정리**(과제 규정상 참고한 오픈소스는 구분해서 제출). jar에서도 그림이 나오도록 `getResource`로 읽기
 - [x] 손님 걷기 애니메이션(STATE의 대기줄·테이블 변화에 따라 화면에서만 보간, 서버 로직 유지)
 - [ ] 1P 결과 화면에 "다시 하기" 버튼
@@ -548,11 +549,11 @@ STATE|0|128000|214|7|6|84|300|296|true|TTEOKBOKKI|DISH|GIMBAP:1700,SUNDAE:0|WAIT
 | 이주흔 | (작성 예정) |
 | 문차민 | (작성 예정) |
 
-- **외부 자료**: 현재 버전은 외부 이미지·코드를 사용하지 않습니다. 식당 그래픽은 `Sprites.java`에서, 채팅 이모티콘 PNG는 `BunsikTycoon/tools/GenerateEmoticons.java`에서, 손님 걷기 PNG는 `BunsikTycoon/tools/GenerateCustomerWalkSprites.java`에서 직접 그렸습니다. 게임 로직과 서버·클라이언트 네트워크 코드도 직접 작성했습니다.
+- **외부 자료**: 게임 실행 코드에는 외부 이미지·코드를 사용하지 않습니다. 식당 그래픽은 `Sprites.java`에서, 채팅 이모티콘 PNG는 `BunsikTycoon/tools/GenerateEmoticons.java`에서, 손님 걷기 PNG는 `BunsikTycoon/tools/GenerateCustomerWalkSprites.java`에서 직접 그렸습니다. 게임 로직과 서버·클라이언트 네트워크 코드도 직접 작성했습니다. 음식 배치 시안에는 아래 DOS 명조 글꼴을 함께 보관합니다.
 - 외부 이미지를 추가하면 이 표에 출처를 기록합니다.
 
 | 자료 | 출처 | 사용 위치 |
 |---|---|---|
-| (없음) | | |
+| DOSMyungjo.ttf | [Damheo Lee의 hurss/fonts](https://github.com/hurss/fonts), MIT 라이선스·저작자 고지 포함 | `docs/food-layout-preview/fonts/` (디자인 시안·후속 구현용; 현재 게임 실행에는 미사용) |
 
 <sub>본 저장소는 한성대학교 네트워크 프로그래밍 수업 텀프로젝트용입니다.</sub>
