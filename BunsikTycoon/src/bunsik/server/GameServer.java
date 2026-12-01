@@ -20,6 +20,8 @@ public final class GameServer {
     private final ServerFrame frame;
     private final int port;
     private final List<ClientHandler> clients = new CopyOnWriteArrayList<>();
+    // 진행 중인 게임방 (status 명령용, 게임방 시작과 정리 시 등록, 해제)
+    private final List<GameRoom> rooms = new CopyOnWriteArrayList<>();
     private final VersusLobby lobby = new VersusLobby(this);
     private final AtomicInteger nextId = new AtomicInteger();
     // 대기실처럼 STATE가 오지 않는 동안에도 클라이언트가 서버 끊김을 6초 안에 알 수 있도록 PING 전송
@@ -120,5 +122,41 @@ public final class GameServer {
 
     void log(String text) {
         frame.log(text);
+    }
+
+    void roomStarted(GameRoom room) {
+        rooms.add(room);
+    }
+
+    void roomEnded(GameRoom room) {
+        rooms.remove(room);
+    }
+
+    /** 끝난 게임 결과를 logs/results.csv에 한 줄 기록 */
+    void recordResult(boolean versus, int winner, String players) {
+        frame.logger().recordResult(versus, winner, players);
+    }
+
+    /** 관리자 명령 응답 (여러 줄은 줄바꿈으로 구분) */
+    String command(String command) {
+        switch (command) {
+            case "status" -> {
+                StringBuilder sb = new StringBuilder();
+                sb.append("접속자 ").append(clients.size()).append("명, 진행 중인 게임방 ")
+                        .append(rooms.size()).append("개");
+                for (ClientHandler h : clients) {
+                    String where = h.room() != null ? "게임 중" : lobby.contains(h) ? "대기실" : "입장 전";
+                    sb.append("\n  #").append(h.id()).append(" ").append(h.nickname())
+                            .append(" (").append(where).append(") ").append(h.address());
+                }
+                return sb.toString();
+            }
+            case "help" -> {
+                return "status: 접속자, 게임방 현황\nquit: 접속자에게 안내 후 서버 종료\nhelp: 명령 목록";
+            }
+            default -> {
+                return "알 수 없는 명령: " + command + " (help 입력)";
+            }
+        }
     }
 }

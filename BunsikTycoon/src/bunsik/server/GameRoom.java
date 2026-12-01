@@ -4,8 +4,10 @@ import bunsik.common.GameConfig;
 import bunsik.common.ChatMessages;
 import bunsik.common.Message;
 import bunsik.common.MessageType;
+import bunsik.common.UpgradeType;
 import bunsik.server.game.Store;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executors;
@@ -21,6 +23,11 @@ public final class GameRoom {
     private static final int COUNTDOWN_SEC = 3;
     /** 경쟁 중 상대 끊김 시 정지 후 종료까지 대기 시간 */
     private static final int LEFT_NOTICE_MS = 3000;
+    // 이동 검증 여유: 네트워크 지연과 이동 전송 간격 고려
+    private static final double MOVE_TOLERANCE_RATE = 1.5;
+    private static final int MOVE_TOLERANCE_PX = 40;
+    // 오래 멈춰 있다가 한 번에 멀리 이동하는 요청을 막는 경과 시간 상한
+    private static final double MOVE_MAX_GAP_SEC = 0.5;
 
     private record Command(int slot, Message message) {
     }
@@ -43,6 +50,8 @@ public final class GameRoom {
     // 게임 시계 = 실제 시각 - 정지했던 시간 합계 (정지 중이면 정지 시작 시각에 고정)
     private long pausedTotal;
     private long pausedAt = -1;
+    // 슬롯별 마지막으로 인정한 이동의 게임 시각
+    private final long[] lastMoveAt;
 
     /** onFinished: 게임 종료 후 실행할 작업 (없으면 null) */
     GameRoom(GameServer server, List<ClientHandler> players, boolean versus, Runnable onFinished) {
@@ -53,6 +62,7 @@ public final class GameRoom {
         long seed = System.nanoTime();
         this.stores = new Store[players.size()];
         this.connected = new AtomicBoolean[players.size()];
+        this.lastMoveAt = new long[players.size()];
         for (int i = 0; i < players.size(); i++) {
             stores[i] = new Store(seed);
             connected[i] = new AtomicBoolean(true);
@@ -72,6 +82,7 @@ public final class GameRoom {
 
     /** START 전송 -> 카운트다운 -> 시작 */
     void start() {
+        server.roomStarted(this);
         String nick0 = players.get(0).nickname();
         String nick1 = players.size() > 1 ? players.get(1).nickname() : "-";
         for (int i = 0; i < players.size(); i++) {
@@ -96,6 +107,7 @@ public final class GameRoom {
         for (Store s : stores) {
             s.begin(now);
         }
+        Arrays.fill(lastMoveAt, now);
         endAt = now + GameConfig.GAME_DURATION_MS;
         started = true;
         broadcast(new Message(MessageType.COUNTDOWN, 0));
@@ -149,11 +161,32 @@ public final class GameRoom {
             } else if (m.type() == MessageType.PAUSE) {
                 setPaused(m.getBool(0));
             } else if (pausedAt < 0) {
+                // MOVE와 INTERACT는 위치를 함께 보내므로 이동 가능 거리 확인 후 처리
+                boolean hasPosition = m.type() == MessageType.MOVE || m.type() == MessageType.INTERACT;
+                if (hasPosition && !validMove(c.slot(), m)) {
+                    return;
+                }
                 stores[c.slot()].handle(m, gameNow());
             }
         } catch (IllegalArgumentException e) {
             server.log("잘못된 게임 요청 무시: " + m.encode());
         }
+    }
+
+    /** 마지막 위치에서 이동 속도로 갈 수 없는 거리면 무시 (허용 거리 = 속도 x 강화 배율 x 경과 시간 x 1.5 + 40px) */
+    private boolean validMove(int slot, Message m) {
+        long now = gameNow();
+        Store store = stores[slot];
+        double dist = Math.hypot(m.getInt(0) - store.playerX(), m.getInt(1) - store.playerY());
+        double seconds = Math.min(MOVE_MAX_GAP_SEC, Math.max(0, now - lastMoveAt[slot]) / 1000.0);
+        double speed = GameConfig.PLAYER_SPEED * UpgradeType.moveSpeedRate(store.level(UpgradeType.MOVE_SPEED));
+        double allowed = speed * seconds * MOVE_TOLERANCE_RATE + MOVE_TOLERANCE_PX;
+        if (dist > allowed) {
+            server.log("비정상 이동 무시: " + players.get(slot).nickname() + " (" + Math.round(dist) + "px)");
+            return false;
+        }
+        lastMoveAt[slot] = now;
+        return true;
     }
 
     /** 일시정지와 재개 (혼자 하기 영업 중에만, 경쟁은 공정성 때문에 무시) */
@@ -189,8 +222,15 @@ public final class GameRoom {
             return;
         }
         finished = true;
-        broadcast(gameOverMessage(winner));
+        Message result = gameOverMessage(winner);
+        broadcast(result);
         server.log("게임 종료" + (versus ? " (승자 슬롯: " + winner + ")" : ""));
+        // GAME_OVER의 참가자 칸(닉네임:만족도:판매:골드:손님)을 ;로 이어 결과 파일에 기록
+        StringBuilder rows = new StringBuilder();
+        for (int i = 2; i < result.size(); i++) {
+            rows.append(i > 2 ? ";" : "").append(result.get(i));
+        }
+        server.recordResult(versus, winner, rows.toString());
         closeRoom();
     }
 
@@ -203,6 +243,7 @@ public final class GameRoom {
 
     /** 방 해제, 게임 루프 종료, 종료 후 작업(대기실 복귀) 실행 */
     private void closeRoom() {
+        server.roomEnded(this);
         for (ClientHandler p : players) {
             p.leaveRoom(this);
         }
