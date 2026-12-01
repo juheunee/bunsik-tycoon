@@ -32,7 +32,7 @@ public final class ChatPanel extends JPanel {
         this.beforeGameInput = beforeGameInput;
         this.afterGameInput = afterGameInput;
         setLayout(new BorderLayout(4, 4));
-        setBorder(BorderFactory.createTitledBorder("채팅 · Enter"));
+        setBorder(BorderFactory.createTitledBorder("채팅 | Enter"));
         history.setEditable(false);
         JScrollPane scroll = new JScrollPane(history);
         add(scroll, BorderLayout.CENTER);

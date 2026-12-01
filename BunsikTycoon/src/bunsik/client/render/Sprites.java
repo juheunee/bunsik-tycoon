@@ -4,10 +4,25 @@ import bunsik.common.*;
 import bunsik.common.Menu;
 import java.awt.*;
 import java.awt.geom.*;
+import java.io.InputStream;
 
 /** docs/screenshots 참고. 외부 이미지 없이 직접 그리는 임시 그래픽. */
 public final class Sprites {
     private Sprites() { }
+    private static final Font PIXEL_FONT = loadFont();
+    private static Font loadFont() {
+        try (InputStream in = Sprites.class.getResourceAsStream("/fonts/DOSMyungjo.ttf")) {
+            if (in == null) throw new IllegalStateException("Missing game font: /fonts/DOSMyungjo.ttf");
+            return Font.createFont(Font.TRUETYPE_FONT, in);
+        } catch (Exception e) {
+            throw new IllegalStateException("Cannot load game font: /fonts/DOSMyungjo.ttf", e);
+        }
+    }
+    public static Font font(int size, int style) { return PIXEL_FONT.deriveFont(style, (float)size); }
+    private static String supportedText(String value) {
+        return value.replace("·", "|").replace("…", "...").replace("←", "<-")
+                .replace("→", "->").replace("▲", "^").replace("▼", "v").replace("♯", "#");
+    }
     private static final java.util.Map<String, java.util.Optional<java.awt.image.BufferedImage>> images = new java.util.HashMap<>();
     /** 준비된 클래스패스 리소스만 읽는다. 없거나 손상됐으면 도형 렌더링을 유지한다. */
     public static synchronized java.util.Optional<java.awt.image.BufferedImage> image(String path) {
@@ -24,11 +39,12 @@ public final class Sprites {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     }
     public static void text(Graphics2D g,String value,int x,int y,int size,Color color) {
-        g.setFont(new Font("맑은 고딕",Font.BOLD,size)); g.setColor(color); g.drawString(value,x,y);
+        g.setFont(font(size, Font.BOLD)); g.setColor(color); g.drawString(supportedText(value),x,y);
     }
     public static void center(Graphics2D g,String value,int x,int y,int size,Color color) {
-        g.setFont(new Font("맑은 고딕",Font.BOLD,size)); g.setColor(color);
-        g.drawString(value,x-g.getFontMetrics().stringWidth(value)/2,y);
+        g.setFont(font(size, Font.BOLD)); g.setColor(color);
+        String display = supportedText(value);
+        g.drawString(display,x-g.getFontMetrics().stringWidth(display)/2,y);
     }
     public static void rounded(Graphics2D g,int x,int y,int w,int h,int radius,Color fill,Color stroke) {
         g.setColor(fill); g.fillRoundRect(x,y,w,h,radius,radius);
@@ -114,7 +130,7 @@ public final class Sprites {
         }
     }
     public static void bubble(Graphics2D g,String value,int x,int y) {
-        g.setFont(new Font("맑은 고딕",Font.BOLD,11));int w=g.getFontMetrics().stringWidth(value)+14;
+        g.setFont(font(11, Font.BOLD));int w=g.getFontMetrics().stringWidth(supportedText(value))+14;
         rounded(g,x,y-23,w,23,6,Color.WHITE,INK);
         g.setColor(Color.WHITE);g.fillPolygon(new int[]{x+6,x+12,x+6},new int[]{y-1,y-1,y+6},3);
         text(g,value,x+7,y-7,11,RED);

@@ -527,6 +527,7 @@ STATE|0|128000|214|7|6|84|300|296|true|TTEOKBOKKI|DISH|GIMBAP:1700,SUNDAE:0|WAIT
 - [ ] **골드 상점·아이템**: 이동 속도, 요리 속도, 테이블 개수 강화. 구매 검증은 서버에서(골드 차감)
 
 **그래픽·편의**
+- [ ] **픽셀 음식·폰트 적용 (주흔 jh)**: `docs/food-layout-preview/`의 DOS명조를 실행 리소스로 연결하고 JAR·동적 UI 글꼴을 확인함. 확정된 음식별 PNG 5개는 저장소에 없어 제공을 기다리는 중이며, 메뉴판·조리대·주문 말풍선 등의 음식 그림은 아직 기존 Java2D 도형임
 - [x] **A9 게임 그래픽 리소스 (주흔 jh)**: 기존 식당 그림을 유지하며 직접 제작한 손님 다리 2프레임과 화면 전용 입구→대기줄→테이블 이동 애니메이션 적용. 클래스패스·JAR·누락 리소스 검증 완료
 - [x] **음식 배치 시안 (주흔 jh)**: v2 식당 화면의 음식·조리 상태 아이콘을 유지하고 싱크대·쓰레기통 배치만 수정한 미리보기와 필요 리소스를 `docs/food-layout-preview/`에 보관. 실제 게임 UI 적용은 후속 작업
 - [ ] **외부 이미지로 교체**: `Sprites.java`의 각 메서드를 `drawImage`로 바꾸고, 이미지는 `resources/` 폴더에 모아 **출처를 따로 정리**(과제 규정상 참고한 오픈소스는 구분해서 제출). jar에서도 그림이 나오도록 `getResource`로 읽기
@@ -554,6 +555,6 @@ STATE|0|128000|214|7|6|84|300|296|true|TTEOKBOKKI|DISH|GIMBAP:1700,SUNDAE:0|WAIT
 
 | 자료 | 출처 | 사용 위치 |
 |---|---|---|
-| DOSMyungjo.ttf | [Damheo Lee의 hurss/fonts](https://github.com/hurss/fonts), MIT 라이선스·저작자 고지 포함 | `docs/food-layout-preview/fonts/` (디자인 시안·후속 구현용; 현재 게임 실행에는 미사용) |
+| DOSMyungjo.ttf | [Damheo Lee의 hurss/fonts](https://github.com/hurss/fonts), MIT 라이선스·저작자 고지 포함 | `docs/food-layout-preview/fonts/` 원본, `BunsikTycoon/resources/fonts/` 실행 리소스 |
 
 <sub>본 저장소는 한성대학교 네트워크 프로그래밍 수업 텀프로젝트용입니다.</sub>

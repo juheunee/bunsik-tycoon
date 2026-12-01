@@ -55,7 +55,7 @@ public final class ShopPanel extends JDialog {
             return;
         }
         int price = type.priceFor(level);
-        button.setText(type.label + "  Lv." + level + "/" + type.maxLevel() + "  → " + price + "G 구매");
+        button.setText(type.label + "  Lv." + level + "/" + type.maxLevel() + "  -> " + price + "G 구매");
         button.setEnabled(gold >= price);
     }
 }

@@ -8,7 +8,14 @@ import javax.swing.*;
 public final class UiKit {
     private UiKit() { }
     public static final Color CREAM=new Color(255,246,228), INK=Sprites.INK, ORANGE=new Color(249,140,26);
-    public static void style(JComponent c) { c.setFont(new Font("맑은 고딕",Font.PLAIN,15));c.setForeground(INK);c.setBackground(CREAM); }
+    static {
+        Font font = Sprites.font(15, Font.PLAIN);
+        for (String key : new String[]{"Button.font", "Label.font", "TextField.font", "TextArea.font",
+                "TextPane.font", "TitledBorder.font", "Menu.font", "MenuItem.font"}) {
+            UIManager.put(key, font);
+        }
+    }
+    public static void style(JComponent c) { c.setFont(Sprites.font(15,Font.PLAIN));c.setForeground(INK);c.setBackground(CREAM); }
     public static Graphics2D canvas(JComponent c,Graphics graphics) {
         Graphics2D g=(Graphics2D)graphics.create();Sprites.quality(g);g.scale(c.getWidth()/1200.0,c.getHeight()/700.0);return g;
     }
