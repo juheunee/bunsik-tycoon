@@ -5,8 +5,7 @@
 **손님 주문 받고 · 요리하고 · 서빙하고 · 치우고!**<br>
 Java 소켓으로 만든 1인/2인 실시간 분식집 운영 게임
 
-> 현재 구현 상태와 새 클라이언트 실행법은 [2주차 클라이언트 구현](docs/client-week2.md)을 참고합니다.
-> 아래 부엌 스크린샷은 초기 드래그 방식입니다. 현재 1P 조작은 3절을 참고합니다.
+> 실행 절차는 아래 4절을 참고합니다. 기존 `docs/screenshots/` 이미지는 초기 화면 시안이며 현재 빌드의 화면 캡처가 아닙니다.
 
 ![Java](https://img.shields.io/badge/Java-21+-D83A2B?logo=openjdk&logoColor=white)
 ![Swing](https://img.shields.io/badge/GUI-Swing-F08A24)
@@ -55,14 +54,14 @@ Java 소켓으로 만든 1인/2인 실시간 분식집 운영 게임
 
 ## 2. 스크린샷
 
-> 지금 화면의 그림은 모두 **코드로 직접 그린 임시 그래픽**입니다(외부 이미지 없음). 나중에 이미지로 교체할 예정입니다.
+> 아래 이미지는 초기 화면 시안입니다. 현재 게임은 Java2D 그래픽에 직접 제작한 손님 걷기 PNG 2장과 채팅 이모티콘 PNG 6장을 함께 사용합니다. 실제 조작과 배치는 3절 및 [연결형 화면 미리보기](notes/a10-release-preview.html)를 참고하세요. HTML은 시연 자료이며 소켓 게임 실행 캡처가 아닙니다.
 
 | 시작 화면 | 경쟁 모드 대기실 |
 |:---:|:---:|
 | <img src="docs/screenshots/title.png" width="400"> | <img src="docs/screenshots/lobby.png" width="400"> |
 | **혼자 하기 (1P)** | **시작 카운트다운** |
 | <img src="docs/screenshots/game_1p.png" width="400"> | <img src="docs/screenshots/countdown.png" width="400"> |
-| **부엌: 메뉴를 접시로 끌어다 놓기** | **조리 중 (접시 둘레 진행 링)** |
+| **초기 부엌 시안: 현재는 조리대 앞에서 SPACE** | **초기 조리 중 시안** |
 | <img src="docs/screenshots/kitchen.png" width="400"> | <img src="docs/screenshots/kitchen_cooking.png" width="400"> |
 | **요리 완료** | **결과 화면** |
 | <img src="docs/screenshots/kitchen_done.png" width="400"> | <img src="docs/screenshots/result.png" width="400"> |
@@ -134,8 +133,9 @@ flowchart LR
 
 ### 4-1. 준비물
 
-- **JDK 21 이상** (터미널에서 `java -version`, `javac -version`으로 확인)
-- 외부 라이브러리와 빌드 도구는 필요 없습니다. 순수 Java(Swing + Socket)만 사용합니다.
+- **JDK 21 이상**. Windows PowerShell에서 `java -version`, `javac -version`, `jar --version`을 확인합니다. `build-jar.cmd`는 `JAVA_HOME`이 있으면 그 JDK의 `javac.exe`와 `jar.exe`를 사용하고, 없으면 PATH를 사용합니다. Java 11/17로는 빌드·실행할 수 없습니다.
+- JAR을 만드는 PC에는 JDK가 필요합니다. 만들어진 JAR만 실행하는 PC에는 Java 21 이상 런타임이 필요합니다. 외부 라이브러리와 빌드 도구는 필요 없습니다.
+- 기본 포트는 TCP `9999`입니다. `config.properties`와 개인용 `config.local.properties`는 **실행한 폴더**에서 읽으며, 파일이 없어도 기본값(`127.0.0.1:9999`)으로 실행됩니다. PNG는 JAR 내부 클래스패스에서 읽습니다.
 
 ### 4-2. 내려받기와 빌드
 
@@ -144,7 +144,14 @@ git clone https://github.com/juheunee/bunsik-tycoon.git
 cd bunsik-tycoon
 ```
 
-Windows PowerShell에서 `.\verify-game.cmd`를 실행하면 빌드와 자동 검증을 수행합니다. macOS 또는 Linux에서 빌드할 때는 아래 명령을 사용합니다.
+Windows PowerShell에서 저장소 루트로 이동한 뒤 실행합니다. 현재 PATH가 오래된 Java를 가리키면 아래 첫 줄처럼 설치된 JDK 21 이상의 경로를 지정합니다. `JAVA_HOME`에는 `bin`의 **부모 폴더**를 입력합니다.
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr' # 예시: 실제 설치 경로로 변경
+.\build-jar.cmd
+```
+
+결과물은 `out\bunsik-tycoon.jar`입니다. `run-server.cmd`와 `run-client.cmd`는 스크립트 위치에서 JAR을 찾으므로 다른 폴더에서 실행해도 됩니다. 설정 파일은 현재 작업 폴더에서 읽습니다. macOS 또는 Linux에서 개발 빌드할 때는 다음을 사용합니다.
 
 ```bash
 mkdir -p out
@@ -156,13 +163,20 @@ mkdir -p out/sprites
 cp BunsikTycoon/resources/sprites/*.png out/sprites/
 ```
 
-저장소 루트의 서로 다른 터미널에서 서버는 `java -cp out bunsik.server.ServerMain`, 클라이언트는 `java -cp out bunsik.client.ClientMain`으로 실행합니다. 서버 창에서 **서버 시작**을 누른 뒤 클라이언트를 접속합니다.
-Windows에서 `.\build-jar.cmd`를 실행하면 `out/bunsik-tycoon.jar`를 만듭니다. 서버는 `java -cp out/bunsik-tycoon.jar bunsik.server.ServerMain`, 클라이언트는 `java -jar out/bunsik-tycoon.jar`로 실행합니다. JAR에는 이모티콘과 손님 걷기 PNG가 포함됩니다.
+Windows PowerShell 창을 세 개 열고 각 창에서 저장소 루트로 이동해 아래 명령을 하나씩 실행합니다. PATH의 Java가 21 미만이면 각 창에서 위의 `JAVA_HOME`을 설정합니다.
+
+```powershell
+.\run-server.cmd   # 창 1: 서버 관리 창에서 포트 9999 확인 후 '서버 시작' 클릭
+.\run-client.cmd   # 창 2: 첫 번째 클라이언트
+.\run-client.cmd   # 창 3: 두 번째 클라이언트(2P 시험용)
+```
+
+스크립트 없이 실행할 수도 있습니다: `java -cp out\bunsik-tycoon.jar bunsik.server.ServerMain`(서버), `java -jar out\bunsik-tycoon.jar`(클라이언트). 서버와 클라이언트의 진입점은 각각 `bunsik.server.ServerMain`, `bunsik.client.ClientMain`입니다. JAR에는 `emoticons/*.png`, `sprites/*.png`가 포함됩니다. 서버 관리 창의 **서버 시작**을 누르기 전에는 접속되지 않습니다.
 
 ### 4-3. 혼자 하기 (노트북 1대)
 
-1. 서버를 실행합니다.
-2. 클라이언트를 실행하고, 닉네임을 입력한 뒤 서버 IP는 `localhost` 그대로 두고 **혼자 하기**를 누릅니다.
+1. `run-server.cmd`를 실행해 서버 창에서 **서버 시작**을 누릅니다.
+2. `run-client.cmd`를 실행하고, 닉네임을 입력합니다. 서버 IP를 `127.0.0.1`, 포트를 `9999`로 맞춘 뒤 **혼자 하기 (1P)**를 누릅니다. 3초 카운트다운이 끝나면 이동과 `SPACE` 상호작용을 할 수 있습니다.
 
 ### 4-4. 경쟁 하기 (노트북 2대)
 
@@ -185,19 +199,19 @@ flowchart LR
 4. 대기실에서 두 사람 모두 **준비**를 누르면 3초 카운트다운 후 시작합니다.
 5. 결과 화면에서 **대기실로**를 누르면 접속을 유지한 채 돌아갑니다. 두 사람이 다시 준비하면 다음 경기가 시작됩니다.
 
-> 노트북 1대로 시험할 때는 클라이언트를 두 개 띄우고 둘 다 `localhost`로 접속하면 됩니다.
+> 노트북 1대로 시험할 때는 위처럼 클라이언트를 두 개 띄우고 둘 다 `127.0.0.1:9999`로 접속하면 됩니다. 두 노트북 검증은 별도 실제 기기 시험이 필요합니다.
 
 ### 4-5. IDE에서 실행하기
 
 **IntelliJ IDEA**
 1. `File > Open`으로 저장소 폴더를 엽니다.
-2. `File > Project Structure > Project`에서 SDK를 21 이상으로 맞추고, `Modules`에서 `src` 폴더를 **Sources**로 지정합니다.
+2. `File > Project Structure > Project`에서 SDK를 21 이상으로 맞추고, `Modules`에서 `BunsikTycoon/src` 폴더를 **Sources**로 지정합니다.
 3. `bunsik.server.ServerMain`과 `bunsik.client.ClientMain`을 각각 실행합니다.
-4. 실행 설정(Run Configuration)의 **Working directory는 저장소 최상위 폴더**여야 `config.properties`를 찾습니다. 클라이언트를 두 개 띄우려면 `Modify options > Allow multiple instances`를 켭니다.
+4. 실행 설정(Run Configuration)의 **Working directory를 저장소 최상위 폴더**로 설정하면 공유 설정 파일을 읽습니다. 다른 폴더에서도 기본값으로 실행되며, 해당 폴더의 설정 파일이 있으면 그 값을 읽습니다. 클라이언트를 두 개 띄우려면 `Modify options > Allow multiple instances`를 켭니다.
 
 **Eclipse**
 1. `File > New > Java Project`에서 `Use default location`을 끄고 저장소 폴더를 고릅니다(JDK 21 이상).
-2. `src`가 소스 폴더로 잡혔는지 확인하고, 위 두 클래스를 `Run As > Java Application`으로 실행합니다.
+2. `BunsikTycoon/src`가 소스 폴더로 잡혔는지 확인하고, 위 두 클래스를 `Run As > Java Application`으로 실행합니다.
 
 ### 4-6. 연결이 안 될 때
 
@@ -207,6 +221,9 @@ flowchart LR
 | 같은 노트북에서는 되는데 다른 노트북에서 안 됨 | 서버 노트북 **방화벽**에서 Java를 허용합니다(Windows는 첫 실행 때 뜨는 허용 창에서 "개인 네트워크"를 체크). |
 | 학교 와이파이에서만 안 됨 | 학교 와이파이는 기기끼리 통신을 막아 둔 경우가 많습니다. **휴대폰 핫스팟**에 두 노트북을 연결해 보세요. |
 | "포트가 이미 사용 중" | 서버가 이미 켜져 있거나 다른 프로그램이 쓰는 중입니다. 서버 창에서 다른 포트를 입력해 시작하고 클라이언트도 같은 포트로 맞춥니다. |
+| `invalid target release: 21`, `UnsupportedClassVersionError` | 빌드 또는 실행에 Java 21 미만이 선택됐습니다. `java -version`, `javac -version`, `jar --version`, `JAVA_HOME`을 확인하세요. |
+| `Unable to access jarfile` / `ClassNotFoundException` | 먼저 `build-jar.cmd`를 실행해 `out\bunsik-tycoon.jar`가 있는지 확인하고, 저장소 루트에서 명령을 실행하거나 `run-*.cmd`를 사용하세요. |
+| 이모티콘·손님 걷기 그림이 없음 | JAR에 `emoticons/`와 `sprites/`가 들어 있는지 `jar tf out\bunsik-tycoon.jar`로 확인하고 다시 빌드하세요. 누락 시 일부 그림은 코드 그림 또는 문자로 대체됩니다. |
 
 ---
 
@@ -520,8 +537,7 @@ STATE|0|128000|214|7|6|84|300|296|true|TTEOKBOKKI|DISH|GIMBAP:1700,SUNDAE:0|WAIT
 - [x] **이모티콘 채팅 (주흔 jh)**: `:smile:`(웃는 얼굴), `:cry:`, `:heart:`, `:broken_heart:`, `:fire:`, `:trophy:` 순서로 기존 CHAT 본문에 담아 대기실·게임 채팅에 이미지로 표시. 허용되지 않은 코드는 전송 거절, 누락된 이미지는 코드 텍스트로 표시. 자동 검증 완료, 두 노트북 화면 확인 대기
 - [ ] **정식 연결 끊김 처리 (차민 cm)***: 상대에게 알림, 남은 사람 승리 처리 또는 대기실 복귀, 일시 정지 및 중단(시작 화면 복귀), 서버 종료 시 클라이언트 안내, 하트비트로 끊김 빨리 감지
   - 지금은 MVP 수준입니다. 나간 사람은 명단에서 빠지고, 남은 사람은 시간 끝까지 혼자 진행하며, 클라이언트는 끊기면 시작 화면으로 돌아갑니다.
-- [ ] **서버 로그 정식화 (차민 cm)**: 시간 표시, 파일 저장, 게임 결과 기록, 관리자 명령(`status`, `quit` 등)
-  - 지금은 접속·입장·시작·종료만 콘솔에 간단히 출력합니다.
+- [x] **서버 로그 정식화 (차민 cm)**: 시간 표시, 파일 저장, 게임 결과 기록, 관리자 명령(`status`, `help`, `quit`). 자동 검증 통과, 두 노트북 운영 검증은 별도 진행
 - [ ] **단계별 난이도**: 단계마다 메뉴 수와 손님 간격을 설정 표로 관리, 2P에서 단계 상승 기준 정하기
 - [ ] **VIP 손님**: 인내심은 낮고 골드는 많은 손님 종류(`Customer` 확장)
 - [ ] **골드 상점·아이템**: 이동 속도, 요리 속도, 테이블 개수 강화. 구매 검증은 서버에서(골드 차감)
@@ -537,8 +553,19 @@ STATE|0|128000|214|7|6|84|300|296|true|TTEOKBOKKI|DISH|GIMBAP:1700,SUNDAE:0|WAIT
 **품질·제출 준비**
 - [ ] 두 노트북 실전 테스트 체크리스트: 동시 행동, 게임 중 창 닫기, 서버 먼저 끄기, 연속 재시작, 학교 와이파이와 핫스팟
 - [ ] 서버의 위치 검증 강화(이동 속도 검사 등)
-- [ ] 실행 파일(jar) 만들기와 실행 방법 정리
-- [ ] 팀원별 담당 기능 정리와 시연 영상 준비(동영상 발표는 각자)
+- [x] **A10 실행 패키징 (주흔 jh)**: Java 21 대상 JAR과 Windows 실행 스크립트·README 안내. JAR의 리소스와 단일 PC GUI 1P·2P 전환·채팅·경기 재시작 검증 완료. 두 노트북 연결과 수동 전체 플레이는 아래 절차로 추가 검증
+- [ ] 팀원별 시연 영상 준비(동영상 발표는 각자)
+
+### 9-3. 두 노트북 실기기 검증 절차 (율리·차민)
+
+1. 두 노트북에 Java 21 이상을 준비하고 같은 빌드의 `out\bunsik-tycoon.jar`를 사용합니다. A에서 서버를 켜고 포트 `9999`의 **서버 시작**을 누릅니다. B에서는 A 서버 창에 표시된 LAN IPv4와 포트로 접속합니다. 두 기기가 같은 네트워크에 있는지 확인합니다.
+2. A와 B에서 `run-client.cmd`를 실행하고 서로 다른 닉네임으로 **경쟁 하기 (2P)**를 누릅니다. 양쪽 대기실의 이름·준비 표시, 준비 취소, 두 명 준비 후 카운트다운을 확인합니다.
+3. 경기에서 각자 이동·`SPACE` 주문/조리/집기/서빙/그릇 치우기를 해 봅니다. 두 화면의 내 식당·상대 식당 값과 손님 입구→대기줄→테이블 걷기 그림을 비교합니다. `H` 길게 누르기와 상대 식당 버튼을 각각 시험합니다.
+4. 대기실과 경기에서 한글 채팅, `:smile:` 등 이모티콘 버튼을 양쪽에서 보내고 양쪽에 그림이 보이는지 확인합니다. 채팅 입력 후 이동·`SPACE` 포커스가 돌아오는지도 확인합니다.
+5. 한 판을 끝까지 진행해 결과 수치·승패를 확인하고 **대기실로** 돌아가 재준비 후 두 번째 경기를 시작합니다. 1P에서도 한 판을 끝까지 진행해 결과와 **다시 하기**를 확인합니다.
+6. 경기 중 한쪽 창 닫기, 서버 먼저 종료, 연속 재시작을 시험하고 안내와 복귀 상태를 기록합니다. 학교 와이파이에서 연결이 막히면 핫스팟에서도 시험합니다. 각 단계의 OS, Java 버전, IP/포트, 결과와 재현 단계를 기록해 담당자에게 전달합니다.
+
+이 절차는 실기기 확인용이며, 현재 저장소의 단일 PC 검증 결과를 두 노트북 검증으로 간주하지 않습니다.
 
 ---
 
@@ -546,8 +573,8 @@ STATE|0|128000|214|7|6|84|300|296|true|TTEOKBOKKI|DISH|GIMBAP:1700,SUNDAE:0|WAIT
 
 | 이름 | 담당 |
 |---|---|
-| 이주흔 | (작성 예정) |
-| 문차민 | (작성 예정) |
+| 이주흔 | 공통 메시지·설정, 클라이언트 화면·조작, 게임 중 채팅·이모티콘, A9 그래픽 리소스, A10 패키징·문서 |
+| 문차민 | 게임 서버·방·영업 규칙, 난이도·상점 연동, 서버 로그·관리 명령과 이동 검증 |
 
 - **외부 자료**: 게임 실행 코드에는 외부 이미지·코드를 사용하지 않습니다. 식당 그래픽은 `Sprites.java`에서, 채팅 이모티콘 PNG는 `BunsikTycoon/tools/GenerateEmoticons.java`에서, 손님 걷기 PNG는 `BunsikTycoon/tools/GenerateCustomerWalkSprites.java`에서 직접 그렸습니다. 게임 로직과 서버·클라이언트 네트워크 코드도 직접 작성했습니다. 음식 배치 시안에는 아래 DOS 명조 글꼴을 함께 보관합니다.
 - 외부 이미지를 추가하면 이 표에 출처를 기록합니다.
