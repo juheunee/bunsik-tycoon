@@ -220,7 +220,8 @@ flowchart LR
 
 **Eclipse**
 1. `File > New > Java Project`에서 `Use default location`을 끄고 저장소 폴더를 고릅니다(JDK 21 이상).
-2. `BunsikTycoon/src`가 소스 폴더로 잡혔는지 확인하고, 위 두 클래스를 `Run As > Java Application`으로 실행합니다.
+2. `BunsikTycoon/src`와 `BunsikTycoon/resources`가 모두 소스 폴더로 잡혔는지 확인합니다. 기존 `BunsikTycoon/.classpath`에는 두 경로가 등록되어 있습니다. 새 프로젝트를 직접 만들었다면 `Build Path > Use as Source Folder`로 `resources`를 추가하세요.
+3. 위 두 클래스를 `Run As > Java Application`으로 실행합니다. `resources`가 빠지면 기본 글꼴과 코드 그림으로 실행되므로, 확정된 글꼴과 음식 그림을 보려면 클래스패스를 확인하세요.
 
 ### 4-6. 연결이 안 될 때
 

@@ -13,10 +13,10 @@ public final class Sprites {
     private static final Font PIXEL_FONT = loadFont();
     private static Font loadFont() {
         try (InputStream in = Sprites.class.getResourceAsStream("/fonts/DOSMyungjo.ttf")) {
-            if (in == null) throw new IllegalStateException("Missing game font: /fonts/DOSMyungjo.ttf");
+            if (in == null) return new Font("Malgun Gothic", Font.PLAIN, 12);
             return Font.createFont(Font.TRUETYPE_FONT, in);
         } catch (Exception e) {
-            throw new IllegalStateException("Cannot load game font: /fonts/DOSMyungjo.ttf", e);
+            return new Font("Malgun Gothic", Font.PLAIN, 12);
         }
     }
     public static Font font(int size, int style) { return PIXEL_FONT.deriveFont(style, (float)size); }

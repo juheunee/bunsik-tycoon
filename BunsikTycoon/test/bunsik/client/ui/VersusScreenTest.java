@@ -44,7 +44,7 @@ public final class VersusScreenTest {
                 socket.setSoTimeout(5000);
                 var in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                 var out = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
-                check("HELLO|Alpha|VERSUS".equals(in.readLine()), "expected versus HELLO");
+                check("HELLO|Alpha|VERSUS".equals(readClientCommand(in)), "expected versus HELLO");
                 out.println("LOBBY|27:Alpha:false");
                 out.println("WELCOME|27");
                 check(onEdt(() -> frame.getContentPane() instanceof TitlePanel), "lobby requires WELCOME first");
@@ -52,7 +52,7 @@ public final class VersusScreenTest {
                 waitFor(() -> frame.getContentPane() instanceof LobbyPanel);
                 ChatPanel chat = onEdt(() -> chat(frame));
                 onEdt(() -> { chat.input().setText("대기실 인사"); chat.input().postActionEvent(); return null; });
-                check("CHAT|대기실 인사".equals(in.readLine()), "lobby chat uses game socket");
+                check("CHAT|대기실 인사".equals(readClientCommand(in)), "lobby chat uses game socket");
                 out.println("CHAT|27|Alpha|대기실 인사");
                 waitFor(() -> chat.history().contains("대기실 인사"));
                 onEdt(() -> {
@@ -62,18 +62,18 @@ public final class VersusScreenTest {
                     ready.doClick(0);
                     return null;
                 });
-                check("READY|true".equals(in.readLine()), "ready request");
+                check("READY|true".equals(readClientCommand(in)), "ready request");
                 out.println("LOBBY|42:Beta:false|27:Alpha:false");
                 expectSilence(socket, in);
                 check(onEdt(() -> !button(frame, "준비").isEnabled()), "other lobby update cannot acknowledge ready");
                 out.println("LOBBY|42:Beta:false|27:Alpha:true");
                 waitFor(() -> enabled(frame, "준비 취소"));
                 click(frame, "준비 취소");
-                check("READY|false".equals(in.readLine()), "cancel request");
+                check("READY|false".equals(readClientCommand(in)), "cancel request");
                 out.println("LOBBY|42:Beta:true|27:Alpha:false");
                 waitFor(() -> enabled(frame, "준비"));
                 click(frame, "준비");
-                check("READY|true".equals(in.readLine()), "second ready");
+                check("READY|true".equals(readClientCommand(in)), "second ready");
                 out.println("LOBBY|42:Beta:true|27:Alpha:true");
                 waitFor(() -> frame.getContentPane() instanceof LobbyPanel && !enabled(frame, "준비")
                         && !enabled(frame, "준비 취소"));
@@ -106,7 +106,7 @@ public final class VersusScreenTest {
                     chat.input().postActionEvent();
                     return null;
                 });
-                check("CHAT|경기 인사".equals(in.readLine()), "playing chat uses game socket");
+                check("CHAT|경기 인사".equals(readClientCommand(in)), "playing chat uses game socket");
                 out.println("CHAT|27|Alpha|경기 인사");
                 waitFor(() -> chat.history().contains("경기 인사"));
                 onEdt(() -> {
@@ -124,13 +124,13 @@ public final class VersusScreenTest {
                 check(onEdt(() -> !button(frame, "상대 식당 숨기기").isFocusable()
                         && game.opponentState().gold() == 31), "show newest opponent without taking keyboard focus");
                 onEdt(() -> { action(game, "press-RIGHT"); return null; });
-                check(in.readLine().startsWith("MOVE|"), "movement works after display toggle");
+                check(readClientCommand(in).startsWith("MOVE|"), "movement works after display toggle");
                 onEdt(() -> { action(game, "release-RIGHT"); return null; });
                 key(game, "SPACE");
-                String command = in.readLine();
+                String command = readClientCommand(in);
                 check(command.startsWith("MOVE|"), "cook sends location first");
                 do {
-                    command = in.readLine();
+                    command = readClientCommand(in);
                 } while (command != null && command.startsWith("MOVE|"));
                 check("COOK|TTEOKBOKKI".equals(command), "keyboard cook uses local coordinates");
 
@@ -149,9 +149,9 @@ public final class VersusScreenTest {
                 check(onEdt(() -> !result.caption().equals("무승부")), "duplicate result was ignored");
                 click(frame, "대기실로");
                 click(frame, "준비");
-                check("READY|true".equals(in.readLine()), "rematch uses same socket");
+                check("READY|true".equals(readClientCommand(in)), "rematch uses same socket");
                 out.println("REJECT|테스트 거절");
-                check("LEAVE".equals(in.readLine()), "rejected session closes normally");
+                check("LEAVE".equals(readClientCommand(in)), "rejected session closes normally");
                 waitFor(() -> frame.getContentPane() instanceof TitlePanel);
             }
         } finally {
@@ -220,10 +220,18 @@ public final class VersusScreenTest {
                 false, null, null, 0, 0, empty.tables(), empty.queue()).toMessage().encode();
     }
 
+    private static String readClientCommand(BufferedReader in) throws Exception {
+        String line;
+        do {
+            line = in.readLine();
+        } while ("PING".equals(line));
+        return line;
+    }
+
     private static void expectSilence(Socket socket, BufferedReader in) throws Exception {
         socket.setSoTimeout(250);
         try {
-            throw new AssertionError("unexpected command: " + in.readLine());
+            throw new AssertionError("unexpected command: " + readClientCommand(in));
         } catch (SocketTimeoutException expected) {
             // The connection remains open, with no commands in this phase.
         } finally {
