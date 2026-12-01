@@ -1,12 +1,14 @@
 package bunsik.client.render;
 
 import bunsik.common.StoreLayout;
+import bunsik.common.Menu;
 import bunsik.common.StoreSnapshot;
 import bunsik.common.TableState;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Snapshot-driven movement, frame rendering, classpath resources and vector fallback. */
 public final class GameResourceTest {
@@ -17,6 +19,12 @@ public final class GameResourceTest {
         check(Sprites.image("/sprites/customer-step-1.png").isEmpty() == missing,
                 "second walking frame in expected classpath state");
         check(Sprites.image("/sprites/absent.png").isEmpty(), "missing image is safe");
+        for (Menu menu : Menu.values()) {
+            var food = Sprites.image("/food/" + menu.name().toLowerCase(Locale.ROOT) + ".png");
+            check(food.isPresent() && food.get().getColorModel().hasAlpha()
+                    && food.get().getWidth() > 0 && food.get().getHeight() > 0,
+                    "transparent food image in classpath: " + menu);
+        }
 
         CustomerWalkAnimator animator = new CustomerWalkAnimator();
         StoreSnapshot empty = StoreSnapshot.empty();

@@ -5,8 +5,7 @@
 **손님 주문 받고 · 요리하고 · 서빙하고 · 치우고!**<br>
 Java 소켓으로 만든 1인/2인 실시간 분식집 운영 게임
 
-> 현재 구현 상태와 새 클라이언트 실행법은 [2주차 클라이언트 구현](docs/client-week2.md)을 참고합니다.
-> 아래 부엌 스크린샷은 초기 드래그 방식입니다. 현재 1P 조작은 3절을 참고합니다.
+> 아래 기존 스크린샷은 초기 화면 시안입니다. 현재 게임의 음식 이미지·폰트 적용 화면은 2절의 새 캡처를 참고합니다.
 
 ![Java](https://img.shields.io/badge/Java-21+-D83A2B?logo=openjdk&logoColor=white)
 ![Swing](https://img.shields.io/badge/GUI-Swing-F08A24)
@@ -55,7 +54,13 @@ Java 소켓으로 만든 1인/2인 실시간 분식집 운영 게임
 
 ## 2. 스크린샷
 
-> 지금 화면의 그림은 모두 **코드로 직접 그린 임시 그래픽**입니다(외부 이미지 없음). 나중에 이미지로 교체할 예정입니다.
+> 현재 Java2D 게임 화면의 음식은 새로 생성한 독립 PNG 5종을 사용합니다. 아래 첫 이미지는 실제 클라이언트의 화면 미리보기 상태(가상 서버 값), 둘째 이미지는 로컬 소켓 서버에 접속한 1P 시작 화면입니다. 두 화면 모두 실제 Swing 렌더링을 캡처했으며 별도 최종 디자인 승인본을 뜻하지 않습니다.
+
+| 음식 상태 미리보기 | 로컬 소켓 1P 실행 |
+|:---:|:---:|
+| <img src="docs/screenshots/food-menu-current.png" width="400"> | <img src="docs/screenshots/food-game-socket-1p.png" width="400"> |
+
+> 아래는 초기 기획 스크린샷이며 현재 조작·그래픽과 차이가 있습니다.
 
 | 시작 화면 | 경쟁 모드 대기실 |
 |:---:|:---:|
@@ -154,10 +159,13 @@ mkdir -p out/emoticons
 cp BunsikTycoon/resources/emoticons/*.png out/emoticons/
 mkdir -p out/sprites
 cp BunsikTycoon/resources/sprites/*.png out/sprites/
+mkdir -p out/fonts out/food
+cp BunsikTycoon/resources/fonts/DOSMyungjo.ttf out/fonts/
+cp BunsikTycoon/resources/food/*.png out/food/
 ```
 
 저장소 루트의 서로 다른 터미널에서 서버는 `java -cp out bunsik.server.ServerMain`, 클라이언트는 `java -cp out bunsik.client.ClientMain`으로 실행합니다. 서버 창에서 **서버 시작**을 누른 뒤 클라이언트를 접속합니다.
-Windows에서 `.\build-jar.cmd`를 실행하면 `out/bunsik-tycoon.jar`를 만듭니다. 서버는 `java -cp out/bunsik-tycoon.jar bunsik.server.ServerMain`, 클라이언트는 `java -jar out/bunsik-tycoon.jar`로 실행합니다. JAR에는 이모티콘과 손님 걷기 PNG가 포함됩니다.
+Windows에서 `.\build-jar.cmd`를 실행하면 `out/bunsik-tycoon.jar`를 만듭니다. 서버는 `java -cp out/bunsik-tycoon.jar bunsik.server.ServerMain`, 클라이언트는 `java -jar out/bunsik-tycoon.jar`로 실행합니다. JAR에는 이모티콘, 손님 걷기 PNG, 음식 PNG 5종과 DOS명조 폰트가 포함됩니다.
 
 ### 4-3. 혼자 하기 (노트북 1대)
 
@@ -527,10 +535,10 @@ STATE|0|128000|214|7|6|84|300|296|true|TTEOKBOKKI|DISH|GIMBAP:1700,SUNDAE:0|WAIT
 - [ ] **골드 상점·아이템**: 이동 속도, 요리 속도, 테이블 개수 강화. 구매 검증은 서버에서(골드 차감)
 
 **그래픽·편의**
-- [ ] **픽셀 음식·폰트 적용 (주흔 jh)**: `docs/food-layout-preview/`의 DOS명조를 실행 리소스로 연결하고 JAR·동적 UI 글꼴을 확인함. 확정된 음식별 PNG 5개는 저장소에 없어 제공을 기다리는 중이며, 메뉴판·조리대·주문 말풍선 등의 음식 그림은 아직 기존 Java2D 도형임
+- [x] **픽셀 음식·폰트 적용 (주흔 jh)**: `docs/food-layout-preview/`를 시각 기준으로 독립 음식 PNG 5종을 새로 생성하고 메뉴판·조리대·말풍선·테이블·손·시작 화면에 연결. DOS명조와 음식 PNG를 실행 리소스·JAR에서 로드하고 단일 PC 화면을 확인함. PNG는 이번 작업에서 생성한 시안이며 별도 최종 승인본으로 표시하지 않음
 - [x] **A9 게임 그래픽 리소스 (주흔 jh)**: 기존 식당 그림을 유지하며 직접 제작한 손님 다리 2프레임과 화면 전용 입구→대기줄→테이블 이동 애니메이션 적용. 클래스패스·JAR·누락 리소스 검증 완료
 - [x] **음식 배치 시안 (주흔 jh)**: v2 식당 화면의 음식·조리 상태 아이콘을 유지하고 싱크대·쓰레기통 배치만 수정한 미리보기와 필요 리소스를 `docs/food-layout-preview/`에 보관. 실제 게임 UI 적용은 후속 작업
-- [ ] **외부 이미지로 교체**: `Sprites.java`의 각 메서드를 `drawImage`로 바꾸고, 이미지는 `resources/` 폴더에 모아 **출처를 따로 정리**(과제 규정상 참고한 오픈소스는 구분해서 제출). jar에서도 그림이 나오도록 `getResource`로 읽기
+- [ ] **나머지 그림의 이미지 교체**: 음식 5종은 `resources/food/`의 새 PNG로 교체했음. 식당 배경·캐릭터 등 기존 Java2D 그림을 전부 이미지로 바꾸는 작업은 별도 범위. 이미지 출처와 라이선스는 아래 표에 기록
 - [x] 손님 걷기 애니메이션(STATE의 대기줄·테이블 변화에 따라 화면에서만 보간, 서버 로직 유지)
 - [ ] 1P 결과 화면에 "다시 하기" 버튼
 - [ ] 효과음, 배경음(선택)
@@ -550,11 +558,12 @@ STATE|0|128000|214|7|6|84|300|296|true|TTEOKBOKKI|DISH|GIMBAP:1700,SUNDAE:0|WAIT
 | 이주흔 | (작성 예정) |
 | 문차민 | (작성 예정) |
 
-- **외부 자료**: 게임 실행 코드에는 외부 이미지·코드를 사용하지 않습니다. 식당 그래픽은 `Sprites.java`에서, 채팅 이모티콘 PNG는 `BunsikTycoon/tools/GenerateEmoticons.java`에서, 손님 걷기 PNG는 `BunsikTycoon/tools/GenerateCustomerWalkSprites.java`에서 직접 그렸습니다. 게임 로직과 서버·클라이언트 네트워크 코드도 직접 작성했습니다. 음식 배치 시안에는 아래 DOS 명조 글꼴을 함께 보관합니다.
+- **자료 구분**: 식당의 나머지 Java2D 그림과 채팅 이모티콘·손님 걷기 PNG는 저장소 코드에서 직접 그렸습니다. 음식 PNG 5개는 이번 작업에서 이미지 생성 도구로 독립 제작했습니다. 게임 로직과 서버·클라이언트 네트워크 코드는 직접 작성했습니다.
 - 외부 이미지를 추가하면 이 표에 출처를 기록합니다.
 
 | 자료 | 출처 | 사용 위치 |
 |---|---|---|
 | DOSMyungjo.ttf | [Damheo Lee의 hurss/fonts](https://github.com/hurss/fonts), MIT 라이선스·저작자 고지 포함 | `docs/food-layout-preview/fonts/` 원본, `BunsikTycoon/resources/fonts/` 실행 리소스 |
+| 음식 PNG 5종 | OpenAI 이미지 생성 도구로 이 프로젝트를 위해 개별 생성. `docs/food-layout-preview/preview.png`는 스타일 참고만 하고 잘라 쓰지 않음 | `BunsikTycoon/resources/food/`의 떡볶이·김밥·순대·튀김·어묵 |
 
 <sub>본 저장소는 한성대학교 네트워크 프로그래밍 수업 텀프로젝트용입니다.</sub>
