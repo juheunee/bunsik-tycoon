@@ -48,6 +48,10 @@ jobs:
           cp BunsikTycoon/resources/emoticons/*.png out/emoticons/
           mkdir -p out/sprites
           cp BunsikTycoon/resources/sprites/*.png out/sprites/
+          mkdir -p out/fonts
+          cp BunsikTycoon/resources/fonts/DOSMyungjo.ttf out/fonts/
+          mkdir -p out/food
+          cp BunsikTycoon/resources/food/*.png out/food/
           find BunsikTycoon/test -name '*.java' > out/test-sources.txt
           javac --release 21 -encoding UTF-8 -cp out -d out @out/test-sources.txt
 
@@ -62,5 +66,5 @@ jobs:
 
       - name: JAR 이미지 리소스 확인
         run: |
-          jar --create --file out/resources-check.jar --main-class bunsik.client.ClientMain -C out bunsik -C out emoticons -C out sprites
+          jar --create --file out/resources-check.jar --main-class bunsik.client.ClientMain -C out bunsik -C out emoticons -C out sprites -C out fonts -C out food
           xvfb-run -a java -cp out/resources-check.jar bunsik.client.render.GameResourceTest

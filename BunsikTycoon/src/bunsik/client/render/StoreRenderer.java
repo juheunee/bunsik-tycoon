@@ -55,7 +55,7 @@ public final class StoreRenderer {
         Graphics2D awning=(Graphics2D)g.create();awning.translate(0,40);awning.clipRect(0,0,104,29);awning.scale(.33,.43);Sprites.awning(awning,320,60);awning.dispose();
         Sprites.rounded(g,129,8,347,54,5,new Color(255,220,77),new Color(137,91,40));
         Sprites.rounded(g,135,14,40,40,4,Sprites.RED,null);Sprites.center(g,"메뉴",155,41,15,Color.WHITE);
-        int i=0;for(Menu menu:Menu.values()){int mx=207+i*52;Sprites.plate(g,menu,mx,26,23);Sprites.center(g,menu.label,mx,47,8,Sprites.INK);Sprites.center(g,menu.price+"G",mx,57,9,new Color(152,57,26));i++;}
+        int i=0;for(Menu menu:Menu.values()){int mx=207+i*52;Sprites.plate(g,menu,mx,28,33);Sprites.center(g,menu.label,mx,47,8,Sprites.INK);Sprites.center(g,menu.price+"G",mx,57,9,new Color(152,57,26));i++;}
         g.setPaint(new GradientPaint(0,5,Color.WHITE,0,65,new Color(162,178,185)));g.fillPolygon(new int[]{504,630,636,497},new int[]{6,6,60,60},4);g.setColor(new Color(121,140,149));g.drawPolygon(new int[]{504,630,636,497},new int[]{6,6,60,60},4);
         Sprites.rounded(g,540,21,56,22,3,Sprites.RED,null);Sprites.center(g,"주 방",568,37,13,Color.WHITE);
         g.setColor(Sprites.RED);g.fillRect(0,68,640,10);g.setColor(new Color(255,208,60));g.fillRect(0,65,640,3);

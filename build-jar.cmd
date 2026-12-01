@@ -14,7 +14,7 @@ if not exist out\app mkdir out\app
 dir /s /b BunsikTycoon\src\*.java > out\jar-sources.txt
 "%JAVAC%" --release 21 -encoding UTF-8 -d out\app @out\jar-sources.txt
 if errorlevel 1 exit /b 1
-"%JAR%" --create --file out\bunsik-tycoon.jar --main-class bunsik.client.ClientMain -C out\app bunsik -C BunsikTycoon\resources emoticons -C BunsikTycoon\resources sprites
+"%JAR%" --create --file out\bunsik-tycoon.jar --main-class bunsik.client.ClientMain -C out\app bunsik -C BunsikTycoon\resources emoticons -C BunsikTycoon\resources sprites -C BunsikTycoon\resources fonts -C BunsikTycoon\resources food
 if errorlevel 1 exit /b 1
 echo Created: %CD%\out\bunsik-tycoon.jar
 exit /b 0

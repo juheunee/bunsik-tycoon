@@ -42,7 +42,7 @@ public final class SessionScreenTest {
                     socket.setSoTimeout(5000);
                     var in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                     var out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
-                    check(in.readLine().endsWith("|SOLO"), "solo HELLO");
+                    check(readClientCommand(in).endsWith("|SOLO"), "solo HELLO");
                     write(out, "WELCOME|1");
                     Thread.sleep(200);
                     check(onEdt(() -> frame.getContentPane() instanceof TitlePanel), "WELCOME cannot start play");
@@ -52,7 +52,7 @@ public final class SessionScreenTest {
                     space(game);
                     socket.setSoTimeout(300);
                     try {
-                        throw new AssertionError("input before STATE: " + in.readLine());
+                        throw new AssertionError("input before STATE: " + readClientCommand(in));
                     } catch (SocketTimeoutException expected) {
                     }
                     socket.setSoTimeout(5000);
@@ -61,15 +61,15 @@ public final class SessionScreenTest {
                     write(out, tick(empty, 15000).encode());
                     waitFor(() -> game.state().timeLeftMs() == 15000);
                     space(game);
-                    check(in.readLine().startsWith("MOVE|"), "cook uses current position");
-                    check("COOK|TTEOKBOKKI".equals(in.readLine()), "ready game accepts keyboard cook");
+                    check(readClientCommand(in).startsWith("MOVE|"), "cook uses current position");
+                    check("COOK|TTEOKBOKKI".equals(readClientCommand(in)), "ready game accepts keyboard cook");
                     write(out, tick(empty, 0).encode());
                     waitFor(() -> game.state().timeLeftMs() == 0);
                     check(onEdt(() -> frame.getContentPane() == game), "zero STATE cannot show a result");
                     space(game);
                     write(out, "GAME_OVER|-2|1|주흔:84:21:742:25", "GAME_OVER");
-                    check("LEAVE".equals(in.readLine()), "ending blocks input before LEAVE");
-                    check(in.readLine() == null, "one LEAVE for duplicate terminal messages");
+                    check("LEAVE".equals(readClientCommand(in)), "ending blocks input before LEAVE");
+                    check(readClientCommand(in) == null, "one LEAVE for duplicate terminal messages");
                     waitFor(() -> frame.getContentPane() instanceof ResultPanel);
                 }
                 onEdt(() -> {
@@ -80,7 +80,7 @@ public final class SessionScreenTest {
                 try (var socket = server.accept()) {
                     socket.setSoTimeout(5000);
                     var in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-                    check(in.readLine().endsWith("|SOLO"), "retry uses a new HELLO");
+                    check(readClientCommand(in).endsWith("|SOLO"), "retry uses a new HELLO");
                     var out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
                     write(out, "REJECT|테스트 접속 거절");
                 }
@@ -91,6 +91,14 @@ public final class SessionScreenTest {
             }
         }
         System.out.println("SessionScreenTest: PASS (START, STATE gate, ending, duplicate result, retry)");
+    }
+
+    private static String readClientCommand(BufferedReader in) throws Exception {
+        String line;
+        do {
+            line = in.readLine();
+        } while ("PING".equals(line));
+        return line;
     }
 
     private static Message tick(StoreSnapshot empty, long timeLeftMs) {

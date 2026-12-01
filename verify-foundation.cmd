@@ -12,5 +12,11 @@ if errorlevel 1 exit /b 1
 if not exist out\sprites mkdir out\sprites
 copy /Y BunsikTycoon\resources\sprites\*.png out\sprites\ >nul
 if errorlevel 1 exit /b 1
+if not exist out\fonts mkdir out\fonts
+copy /Y BunsikTycoon\resources\fonts\DOSMyungjo.ttf out\fonts\ >nul
+if errorlevel 1 exit /b 1
+if not exist out\food mkdir out\food
+copy /Y BunsikTycoon\resources\food\*.png out\food\ >nul
+if errorlevel 1 exit /b 1
 java -cp out bunsik.common.FoundationTest
 exit /b %errorlevel%

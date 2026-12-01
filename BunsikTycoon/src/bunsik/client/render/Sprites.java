@@ -4,10 +4,26 @@ import bunsik.common.*;
 import bunsik.common.Menu;
 import java.awt.*;
 import java.awt.geom.*;
+import java.io.InputStream;
+import java.util.Locale;
 
 /** docs/screenshots 참고. 외부 이미지 없이 직접 그리는 임시 그래픽. */
 public final class Sprites {
     private Sprites() { }
+    private static final Font PIXEL_FONT = loadFont();
+    private static Font loadFont() {
+        try (InputStream in = Sprites.class.getResourceAsStream("/fonts/DOSMyungjo.ttf")) {
+            if (in == null) return new Font("Malgun Gothic", Font.PLAIN, 12);
+            return Font.createFont(Font.TRUETYPE_FONT, in);
+        } catch (Exception e) {
+            return new Font("Malgun Gothic", Font.PLAIN, 12);
+        }
+    }
+    public static Font font(int size, int style) { return PIXEL_FONT.deriveFont(style, (float)size); }
+    private static String supportedText(String value) {
+        return value.replace("·", "|").replace("…", "...").replace("←", "<-")
+                .replace("→", "->").replace("▲", "^").replace("▼", "v").replace("♯", "#");
+    }
     private static final java.util.Map<String, java.util.Optional<java.awt.image.BufferedImage>> images = new java.util.HashMap<>();
     /** 준비된 클래스패스 리소스만 읽는다. 없거나 손상됐으면 도형 렌더링을 유지한다. */
     public static synchronized java.util.Optional<java.awt.image.BufferedImage> image(String path) {
@@ -24,17 +40,29 @@ public final class Sprites {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     }
     public static void text(Graphics2D g,String value,int x,int y,int size,Color color) {
-        g.setFont(new Font("맑은 고딕",Font.BOLD,size)); g.setColor(color); g.drawString(value,x,y);
+        g.setFont(font(size, Font.BOLD)); g.setColor(color); g.drawString(supportedText(value),x,y);
     }
     public static void center(Graphics2D g,String value,int x,int y,int size,Color color) {
-        g.setFont(new Font("맑은 고딕",Font.BOLD,size)); g.setColor(color);
-        g.drawString(value,x-g.getFontMetrics().stringWidth(value)/2,y);
+        g.setFont(font(size, Font.BOLD)); g.setColor(color);
+        String display = supportedText(value);
+        g.drawString(display,x-g.getFontMetrics().stringWidth(display)/2,y);
     }
     public static void rounded(Graphics2D g,int x,int y,int w,int h,int radius,Color fill,Color stroke) {
         g.setColor(fill); g.fillRoundRect(x,y,w,h,radius,radius);
         if(stroke!=null) { g.setColor(stroke); g.setStroke(new BasicStroke(2)); g.drawRoundRect(x,y,w,h,radius,radius); }
     }
     public static void plate(Graphics2D source,Menu menu,int x,int y,int diameter) {
+        if (menu != null) {
+            var food = image("/food/" + menu.name().toLowerCase(Locale.ROOT) + ".png");
+            if (food.isPresent()) {
+                Graphics2D pixels = (Graphics2D)source.create();
+                pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                        RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+                pixels.drawImage(food.get(), x-diameter/2, y-diameter/2, diameter, diameter, null);
+                pixels.dispose();
+                return;
+            }
+        }
         Graphics2D g=(Graphics2D)source.create(); g.translate(x-diameter/2.0,y-diameter/2.0); g.scale(diameter/100.0,diameter/100.0);
         g.setColor(new Color(0,0,0,35)); g.fillOval(3,8,98,92);
         g.setColor(new Color(83,157,84)); g.fillOval(0,0,98,92);
@@ -114,7 +142,7 @@ public final class Sprites {
         }
     }
     public static void bubble(Graphics2D g,String value,int x,int y) {
-        g.setFont(new Font("맑은 고딕",Font.BOLD,11));int w=g.getFontMetrics().stringWidth(value)+14;
+        g.setFont(font(11, Font.BOLD));int w=g.getFontMetrics().stringWidth(supportedText(value))+14;
         rounded(g,x,y-23,w,23,6,Color.WHITE,INK);
         g.setColor(Color.WHITE);g.fillPolygon(new int[]{x+6,x+12,x+6},new int[]{y-1,y-1,y+6},3);
         text(g,value,x+7,y-7,11,RED);
@@ -152,18 +180,25 @@ public final class Sprites {
 
     public static void cookStation(Graphics2D g, Menu menu, int x, int y, Long remainingMs) {
         Color color = new Color(255,246,222);
-        String status = menu.label;
         if (remainingMs != null && remainingMs == 0) {
             color = new Color(176,221,146);
-            status += " 완료";
         } else if (remainingMs != null) {
             color = new Color(234,144,50);
-            status = "%s %.1f초".formatted(menu.label, remainingMs / 1000.0);
         }
         rounded(g,x-43,y-17,98,34,6,color,
                 new Color(113,132,140));
-        plate(g,menu,x-25,y,22);
-        center(g,status,x+15,y+4,11,INK);
+        plate(g,menu,x-20,y,32);
+        if (remainingMs == null) {
+            center(g,"대기",x+24,y+4,10,INK);
+        } else if (remainingMs == 0) {
+            center(g,"완료",x+24,y+4,10,INK);
+        } else {
+            g.setColor(new Color(93,105,108));
+            g.fillRoundRect(x+4,y-3,42,7,5,5);
+            g.setColor(YELLOW);
+            int width = (int)(40 * Math.max(0, 1.0 - remainingMs / (double)menu.cookTimeMs));
+            g.fillRoundRect(x+5,y-2,width,5,4,4);
+        }
     }
 
     public static void kitchenBin(Graphics2D g, int x, int y, String label) {
@@ -177,9 +212,8 @@ public final class Sprites {
         rounded(g,494,96,31,371,5,new Color(211,220,223),new Color(132,150,158));
         for(int i=0;i<3;i++) {
             rounded(g,539,102+i*73,91,56,5,new Color(123,143,151),null);
-            g.setColor(i==0?RED:i==1?new Color(172,131,64):new Color(222,176,57));g.fillRoundRect(544,107+i*73,81,44,4,4);
-            if(i==0) {for(int j=0;j<8;j++){Graphics2D food=(Graphics2D)g.create();food.rotate(j*.7,581,130);rounded(food,552+j*5,118+(j%3)*8,23,6,5,new Color(255,224,186),null);food.dispose();}}
-            else for(int j=0;j<12;j++) {g.setColor(i==1?new Color(238,203,129):new Color(208,143,33));g.fillRoundRect(550+(j%6)*12,112+i*73+(j/6)*20,10,11,3,3);}
+            g.setColor(new Color(255,246,222));g.fillRoundRect(544,107+i*73,81,44,4,4);
+            plate(g,Menu.values()[i],584,129+i*73,48);
         }
         g.setColor(new Color(218,228,230));g.fillOval(555,318,57,57);g.setColor(new Color(125,144,152));g.setStroke(new BasicStroke(2));g.drawOval(555,318,57,57);g.fillOval(578,341,13,7);
         rounded(g,534,389,96,68,5,new Color(202,157,99),null);rounded(g,541,400,50,15,15,new Color(29,47,26),null);
