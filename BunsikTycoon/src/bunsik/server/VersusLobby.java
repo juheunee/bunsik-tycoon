@@ -76,7 +76,10 @@ final class VersusLobby {
         if (members.remove(h)) {
             ready.remove(h);
             server.log("대기실 퇴장: " + h.nickname());
-            broadcastState();
+            // 경기 중(카운트다운 포함) 퇴장은 경기 종료 후 onGameFinished의 LOBBY 한 번으로 알림
+            if (!playing) {
+                broadcastState();
+            }
         }
     }
 
