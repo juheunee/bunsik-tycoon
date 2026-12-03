@@ -13,6 +13,7 @@ public final class StoreKitchenTest {
     public static void main(String[] args) {
         testCookingAndServing();
         testMixedHandsAtDishBin();
+        testServeHandChoice();
         System.out.println("StoreKitchenTest: PASS");
     }
 
@@ -90,6 +91,49 @@ public final class StoreKitchenTest {
         interact(store, StoreLayout.DISH_BIN, now);
         check(store.snapshot(0, now).hands().equals(List.of(Hand.EMPTY, new Hand(extra, false))),
                 "dish bin leaves food in the same hand");
+    }
+
+    // 주문 메뉴를 양손에 들면 INTERACT는 손 선택 요청만, SERVE|손으로 고른 손만 서빙
+    private static void testServeHandChoice() {
+        Store store = new Store(42);
+        store.begin(0);
+        long now = GameConfig.ARRIVAL_GAP_MIN_MS;
+        store.update(now);
+        Menu order = store.orderedMenu(0);
+        var table = StoreLayout.TABLES.getFirst();
+        interact(store, table, now);
+        for (int i = 0; i < 2; i++) {
+            cook(store, order, now);
+            now += order.cookTimeMs;
+            store.update(now);
+            interact(store, station(order), now);
+        }
+        check(store.snapshot(0, now).hands().equals(List.of(new Hand(order, false), new Hand(order, false))),
+                "same menu in both hands");
+        store.drainEvents();
+
+        interact(store, table, now);
+        check(store.served() == 0 && lastToast(store).contains("서빙할 손을 골라"), "both hands match: ask which hand");
+        store.handle(new Message(MessageType.MOVE, StoreLayout.SPAWN.x(), StoreLayout.SPAWN.y(), false), now);
+        store.handle(new Message(MessageType.SERVE, 1), now);
+        check(store.served() == 0 && lastToast(store).contains("테이블 앞에서만"), "SERVE away from the table");
+        store.handle(new Message(MessageType.MOVE, table.x(), table.y(), false), now);
+        try {
+            store.handle(new Message(MessageType.SERVE, 2), now);
+            throw new AssertionError("invalid hand accepted");
+        } catch (IllegalArgumentException expected) {
+        }
+        store.handle(new Message(MessageType.SERVE, 1), now);
+        check(store.served() == 1 && store.tableState(0) == TableState.EATING
+                && store.snapshot(0, now).hands().equals(List.of(new Hand(order, false), Hand.EMPTY)),
+                "SERVE|1 serves only the right hand");
+        store.handle(new Message(MessageType.SERVE, 0), now);
+        check(store.served() == 1 && lastToast(store).contains("테이블 앞에서만"), "no second serve to an eating table");
+    }
+
+    private static String lastToast(Store store) {
+        List<Message> events = store.drainEvents();
+        return events.isEmpty() ? "" : events.getLast().get(0);
     }
 
     private static void cook(Store store, Menu menu, long now) {
