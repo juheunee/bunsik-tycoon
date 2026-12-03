@@ -34,12 +34,13 @@ public final class GamePanel extends JPanel {
         }
     }
     private Interaction pending;
-    private boolean choosingDiscard;
+    // 손 선택 중인 요청(DISCARD 또는 SERVE), 선택 중이 아니면 null
+    private MessageType choosingHand;
 
     private void interact() {
-        // 버릴 손 선택 중 SPACE: 취소
-        if (choosingDiscard) {
-            choosingDiscard=false;
+        // 손 선택 중 SPACE: 취소
+        if (choosingHand!=null) {
+            choosingHand=null;
             repaint();
             return;
         }
@@ -57,20 +58,30 @@ public final class GamePanel extends JPanel {
          // 양손 모두 음식이면 서버 안내(TOAST)와 함께 버릴 손 선택 시작
             if (StoreLayout.nearKitchenTarget(StoreLayout.DISCARD,(int)x,(int)y)
                     && state.hands().stream().allMatch(hand->hand.menu()!=null)) {
-                choosingDiscard=true;
+                choosingHand=MessageType.DISCARD;
                 pressed.clear();
+            }
+            // 주문 메뉴를 양손에 모두 들고 서빙하면 서빙할 손 선택 시작
+            if (target.table()>=0) {
+                var table=state.tables().get(target.table());
+                if (table.state()==TableState.WAITING_FOOD && table.menu()!=null
+                        && state.hands().stream().allMatch(hand->hand.menu()==table.menu())) {
+                    choosingHand=MessageType.SERVE;
+                    pressed.clear();
+                }
             }
         }
     }
     
     // 방향키 왼쪽/A: 왼손, 오른쪽/D: 오른손
-    private void chooseDiscard(String key) {
+    private void chooseHand(String key) {
         int hand=key.equals("LEFT")||key.equals("A")?0:key.equals("RIGHT")||key.equals("D")?1:-1;
         if (hand<0) return;
-        choosingDiscard=false;
+        MessageType type=choosingHand;
+        choosingHand=null;
         pending=new Interaction(-1,"",true);
         noticeBeforeState=false;
-        sender.accept(new Message(MessageType.DISCARD,hand));
+        sender.accept(new Message(type,hand));
         repaint();
     }
 
@@ -139,7 +150,7 @@ public final class GamePanel extends JPanel {
         add(chatToggle);
         bind("ESCAPE",false,onExit);
         for(String key:new String[]{"UP","DOWN","LEFT","RIGHT","W","A","S","D"}) {
-            bind(key,false,()->{if(choosingDiscard){chooseDiscard(key);return;}if(!blocked)pressed.add(key);});bind(key,true,()->pressed.remove(key));
+            bind(key,false,()->{if(choosingHand!=null){chooseHand(key);return;}if(!blocked)pressed.add(key);});bind(key,true,()->pressed.remove(key));
         }
         bind("SPACE",false,()-> {
             if (!spaceDown) {
@@ -195,7 +206,7 @@ public final class GamePanel extends JPanel {
         chat.beginGameInput();
     }
     private void tick() {
-        if(blocked||choosingDiscard)return;
+        if(blocked||choosingHand!=null)return;
         int dx=(has("RIGHT","D")?1:0)-(has("LEFT","A")?1:0),dy=(has("DOWN","S")?1:0)-(has("UP","W")?1:0);
         if(dx==0&&dy==0)return;
         double step=GameConfig.PLAYER_SPEED*moveRate*GameConfig.INPUT_TICK_MS/1000.0/Math.hypot(dx,dy);
@@ -251,7 +262,7 @@ public final class GamePanel extends JPanel {
     // 이동 속도 강화 배율 (서버 STORE_INFO 기준, 기본 1)
     public void setMoveRate(double value){moveRate=value;}
     public void countdown(int value){countdown=value;repaint();}
-    public void setBlocked(boolean value){blocked=value;pressed.clear();if(value){clearPending();choosingDiscard=false;}}
+    public void setBlocked(boolean value){blocked=value;pressed.clear();if(value){clearPending();choosingHand=null;}}
     public void resetSessionInput(){
         clearInput();clearPending();hideOpponent=false;
         customers.reset();opponentCustomers.reset();refreshOpponentButton();
@@ -286,7 +297,7 @@ public final class GamePanel extends JPanel {
         if (split) Sprites.text(g,hands,14,138,14,UiKit.CREAM);
         else Sprites.text(g,hands,versus ? 420 : 260,82,14,UiKit.CREAM);
         Interaction target=blocked?null:target();
-        String hint=choosingDiscard?"← "+state.hands().get(0).label()+", → "+state.hands().get(1).label()
+        String hint=choosingHand!=null?"← "+state.hands().get(0).label()+", → "+state.hands().get(1).label()
                 :pending!=null?"서버 응답 대기":target==null?"":target.hint();
         long nowMs = System.nanoTime() / 1_000_000L;
         if (split) {
