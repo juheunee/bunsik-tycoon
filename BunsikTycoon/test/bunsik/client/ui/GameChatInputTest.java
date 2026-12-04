@@ -6,6 +6,7 @@ import java.awt.event.ActionEvent;
 import javax.swing.JButton;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.FutureTask;
 import javax.swing.SwingUtilities;
 
@@ -14,7 +15,8 @@ public final class GameChatInputTest {
     public static void main(String[] args) throws Exception {
         FutureTask<Void> task = new FutureTask<>(() -> {
             List<Message> sent = new ArrayList<>();
-            GamePanel game = new GamePanel(sent::add, () -> { });
+            AtomicInteger exits = new AtomicInteger();
+            GamePanel game = new GamePanel(sent::add, exits::incrementAndGet);
             ChatPanel chat = new ChatPanel(sent::add, game::clearInput, () -> { });
             game.setVersus(true);
             game.setBlocked(false);
@@ -28,7 +30,7 @@ public final class GameChatInputTest {
             action(game, "press-H");
             action(game, "press-ESCAPE");
             check(sent.isEmpty(), "game actions suppressed while editing");
-            check(game.getComponents().length == 4, "chat stays attached to game");
+            check(chat.getParent() == game, "chat stays attached to game");
             chat.input().setText("  안녕|친구  ");
             chat.input().postActionEvent();
             check(sent.isEmpty(), "opening Enter cannot immediately send");
@@ -54,7 +56,16 @@ public final class GameChatInputTest {
             check(!chat.isVisible() && chat.history().contains("기록 유지"), "collapse keeps history");
             game.openChat();
             check(chat.isVisible() && chat.isEditing(), "Enter reopens collapsed chat");
-            System.out.println("GameChatInputTest: PASS (open, guard, send, blank, cancel)");
+            chat.cancel();
+            game.setDialogOpen(true);
+            action(game, "press-ESCAPE");
+            action(game, "press-H");
+            action(game, "press-SPACE");
+            check(exits.get() == 0 && sent.size() == 1, "modal dialog blocks game keys");
+            game.setDialogOpen(false);
+            action(game, "press-ESCAPE");
+            check(exits.get() == 1, "game keys resume after dialog closes");
+            System.out.println("GameChatInputTest: PASS (chat input, modal key guard)");
             return null;
         });
         SwingUtilities.invokeAndWait(task);

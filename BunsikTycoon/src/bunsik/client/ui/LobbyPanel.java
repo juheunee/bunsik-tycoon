@@ -12,9 +12,10 @@ public final class LobbyPanel extends JPanel {
     private List<Player> players=List.of();
     private int myId = -1;
     private Boolean requestedReady;
-    private final JButton readyButton,exit;
+    private final JButton readyButton,exit,help;
     private ChatPanel chat;
-    public LobbyPanel(Consumer<Boolean> onReady,Runnable leave){
+    public LobbyPanel(Consumer<Boolean> onReady,Runnable leave){this(onReady,leave,()->{});}
+    public LobbyPanel(Consumer<Boolean> onReady,Runnable leave,Runnable onHelp){
         setLayout(null);
         readyButton=UiKit.button("준비",Sprites.RED,()-> {
             requestedReady = !localPlayer().ready();
@@ -22,6 +23,7 @@ public final class LobbyPanel extends JPanel {
             onReady.accept(requestedReady);
         });
         exit=UiKit.button("나가기",new Color(122,83,56),leave);add(readyButton);add(exit);
+        help=UiKit.helpButton(onHelp);add(help);
         refresh();
     }
     public void update(Message m,int id){
@@ -67,7 +69,7 @@ public final class LobbyPanel extends JPanel {
         readyButton.setEnabled(local != null && requestedReady == null && !allReady());
         repaint();
     }
-    @Override public void doLayout(){UiKit.bounds(this,readyButton,410,480,220,56);UiKit.bounds(this,exit,646,480,144,56);if(chat!=null)UiKit.bounds(this,chat,36,465,350,190);}
+    @Override public void doLayout(){UiKit.bounds(this,readyButton,410,480,220,56);UiKit.bounds(this,exit,646,480,144,56);UiKit.bounds(this,help,1138,18,42,42);if(chat!=null)UiKit.bounds(this,chat,36,465,350,190);}
     @Override protected void paintComponent(Graphics graphics){
         super.paintComponent(graphics);Graphics2D g=UiKit.canvas(this,graphics);UiKit.backdrop(g);
         Sprites.center(g,"경쟁 모드 대기실",600,132,38,Sprites.RED);

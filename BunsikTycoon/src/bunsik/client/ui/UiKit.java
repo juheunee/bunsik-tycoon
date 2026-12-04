@@ -37,6 +37,31 @@ public final class UiKit {
         b.setContentAreaFilled(false);b.setBorderPainted(false);b.setFocusPainted(false);
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));b.addActionListener(e->action.run());return b;
     }
+    public static JButton helpButton(Runnable action) {
+        JButton button=new JButton("?") {
+            private final String[] pixels={"01110","10001","00001","00110","00100","00000","00100"};
+            @Override protected void paintComponent(Graphics graphics) {
+                Graphics2D g=(Graphics2D)graphics.create();
+                int side=Math.min(getWidth(),getHeight())-2;
+                int x=(getWidth()-side)/2,y=(getHeight()-side)/2;
+                g.setColor(new Color(126,43,27));g.fillRect(x,y,side,side);
+                g.setColor(getModel().isRollover()?Sprites.YELLOW:Sprites.RED);
+                g.fillRect(x+3,y+3,side-6,side-6);
+                int pixel=Math.max(2,(side-12)/7);
+                int glyphX=getWidth()/2-pixel*5/2,glyphY=getHeight()/2-pixel*7/2;
+                g.setColor(Color.WHITE);
+                for(int row=0;row<pixels.length;row++)for(int col=0;col<5;col++)
+                    if(pixels[row].charAt(col)=='1')g.fillRect(glyphX+col*pixel,glyphY+row*pixel,pixel,pixel);
+                g.dispose();
+            }
+        };
+        button.setContentAreaFilled(false);button.setBorderPainted(false);button.setFocusPainted(false);
+        button.setFocusable(false);button.setToolTipText("도움말");
+        button.getAccessibleContext().setAccessibleName("도움말");
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.addActionListener(e->action.run());
+        return button;
+    }
     public static void bounds(JComponent parent,JComponent child,int x,int y,int w,int h) {
         child.setBounds(x*parent.getWidth()/1200,y*parent.getHeight()/700,w*parent.getWidth()/1200,h*parent.getHeight()/700);
     }
