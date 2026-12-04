@@ -184,6 +184,7 @@ public final class Store {
             case INTERACT -> onInteract(m.getInt(0), m.getInt(1), now);
             case COOK -> onCook(Menu.valueOf(m.get(0)), now);
             case DISCARD -> onDiscard(m.getInt(0), now);
+            case SERVE -> onServe(m.getInt(0), now);
             case BUY -> onBuy(UpgradeType.valueOf(m.get(0)), now);
             default -> {
             }
@@ -313,6 +314,7 @@ public final class Store {
         toast((hand == 0 ? "왼손" : "오른손") + "의 " + menu.label + "을(를) 버렸어요.");
     }
 
+    /** 테이블 INTERACT 서빙: 주문 메뉴가 한 손에만 있으면 바로 서빙, 양손 모두면 손 선택 요청 */
     private void serve(Table t, int no, long now) {
         Menu ordered = t.customer.menu;
         int hand = chef.handHolding(ordered);
@@ -320,6 +322,33 @@ public final class Store {
             toast("주문 메뉴가 달라요 (주문: " + ordered.label + ")");
             return;
         }
+        if (chef.hands[1 - hand].menu() == ordered) {
+            toast("양손에 같은 음식이 있어요. 서빙할 손을 골라 주세요.");
+            return;
+        }
+        serveHand(t, no, hand, now);
+    }
+
+    /** SERVE|손(0 왼손, 1 오른손): 가까운 테이블에 고른 손의 음식 서빙 */
+    private void onServe(int hand, long now) {
+        if (hand < 0 || hand >= chef.hands.length) {
+            throw new IllegalArgumentException("Invalid hand: " + hand);
+        }
+        if (!running(now)) {
+            return;
+        }
+        int index = nearestTable(chef.x, chef.y);
+        if (index < 0 || tables[index].state != TableState.WAITING_FOOD) {
+            toast("음식을 기다리는 테이블 앞에서만 서빙할 수 있어요.");
+        } else if (chef.hands[hand].menu() != tables[index].customer.menu) {
+            toast("그 손에는 주문 메뉴가 없어요.");
+        } else {
+            serveHand(tables[index], index + 1, hand, now);
+        }
+    }
+
+    private void serveHand(Table t, int no, int hand, long now) {
+        Menu ordered = t.customer.menu;
         Customer c = t.customer;
         c.patienceAtServe = c.patience(now);
         c.served = true;
