@@ -27,10 +27,11 @@ public final class GameFrame extends JFrame {
     private StoreInfo info;
     // 처음 B키를 누를 때 생성
     private ShopPanel shop;
+    private GameDialog activeDialog;
     private TitlePanel.Connection connection;
     public GameFrame(boolean preview) {
         super("도전! 분식왕");
-        game=new GamePanel(this::send,()->showTitle("타이틀로 돌아왔습니다."));
+        game=new GamePanel(this::send,this::confirmExit,this::showHelp);
         chat=new ChatPanel(this::sendChat,game::clearInput,()->game.requestFocusInWindow());
         game.bind("ENTER",false,()->{if(isVersus())game.openChat();});
         game.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("released ENTER"),"chat-enter-release");
@@ -43,13 +44,13 @@ public final class GameFrame extends JFrame {
         game.bind("B",false,()->{if(phase==Phase.PLAYING)toggleShop();});
         startTimeout.setRepeats(false);
         readyTimeout.setRepeats(false);
-        title=new TitlePanel(this::connect,preview ? ()->preview("식당") : null);
+        title=new TitlePanel(this::connect,preview ? ()->preview("식당") : null,this::showHelp);
         result=new ResultPanel(this::retry,()->showTitle("타이틀로 돌아왔습니다."));
         lobby=new LobbyPanel(ready -> {
             if (phase != Phase.LOBBY || network == null) return;
             readyTimeout.restart();
             network.send(new Message(MessageType.READY, ready));
-        },()->showTitle("대기실에서 나왔습니다."));
+        },()->showTitle("대기실에서 나왔습니다."),this::showHelp);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);setSize(1216,762);setMinimumSize(new Dimension(900,570));
         setLocationRelativeTo(null);setContentPane(title);
         if (preview) {
@@ -113,8 +114,42 @@ public final class GameFrame extends JFrame {
     }
 
     private void updateInput() {
-        game.setBlocked(phase != Phase.PLAYING || paused);
+        game.setBlocked(phase != Phase.PLAYING || paused || activeDialog != null);
         if (shop != null && phase != Phase.PLAYING) shop.setVisible(false);
+    }
+
+    private void showHelp() {
+        if (activeDialog != null) return;
+        boolean onGame = getContentPane() == game;
+        if (onGame) game.setDialogOpen(true);
+        activeDialog = GameDialog.help(this);
+        updateInput();
+        try {activeDialog.setVisible(true);}
+        finally {
+            activeDialog = null;
+            if (onGame) game.setDialogOpen(false);
+            updateInput();
+            if (getContentPane() == game) game.requestFocusInWindow();
+        }
+    }
+
+    private void confirmExit() {
+        if (activeDialog != null || getContentPane() != game) return;
+        boolean pauseForDialog = !preview && playerCount == 1 && phase == Phase.PLAYING && !paused;
+        game.setDialogOpen(true);
+        if (pauseForDialog) send(new Message(MessageType.PAUSE,true));
+        activeDialog = GameDialog.exit(this);
+        updateInput();
+        boolean leave;
+        try {activeDialog.setVisible(true);leave=activeDialog.exitSelected();}
+        finally {
+            activeDialog = null;
+            game.setDialogOpen(false);
+            if (pauseForDialog && phase == Phase.PLAYING) send(new Message(MessageType.PAUSE,false));
+            updateInput();
+        }
+        if (leave && getContentPane() == game) showTitle("타이틀로 돌아왔습니다.");
+        else if (getContentPane() == game) game.requestFocusInWindow();
     }
 
     /** 상점 창 열기, 닫기 (창은 게임 화면 오른쪽 위에 표시) */
@@ -313,7 +348,10 @@ public final class GameFrame extends JFrame {
         SwingUtilities.invokeLater(() -> { if (phase == Phase.LOBBY) chat.input().requestFocusInWindow(); });
     }
 
-    private void show(JPanel panel){setContentPane(panel);revalidate();repaint();}
+    private void show(JPanel panel){
+        if (panel != game && activeDialog != null) activeDialog.dispose();
+        setContentPane(panel);revalidate();repaint();
+    }
     private void showGame(){show(game);game.requestFocusInWindow();}
     private void showTitle(String reason) {
         disconnect();
@@ -326,6 +364,7 @@ public final class GameFrame extends JFrame {
     }
 
     private void disconnect() {
+        if (activeDialog != null) activeDialog.dispose();
         session++;
         startTimeout.stop();
         readyTimeout.stop();
