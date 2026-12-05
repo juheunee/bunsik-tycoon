@@ -12,6 +12,7 @@ import java.util.List;
 public final class StoreKitchenTest {
     public static void main(String[] args) {
         testCookingAndServing();
+        testDiscardAtMovedTarget();
         testMixedHandsAtDishBin();
         testServeHandChoice();
         System.out.println("StoreKitchenTest: PASS");
@@ -88,9 +89,33 @@ public final class StoreKitchenTest {
         store.update(now);
         interact(store, StoreLayout.TABLES.getFirst(), now);
         check(store.snapshot(0, now).hands().equals(List.of(Hand.DISH, new Hand(extra, false))), "mixed carry");
+        interact(store, new StoreLayout.Position(600, 405), now);
+        check(store.snapshot(0, now).hands().equals(List.of(Hand.DISH, new Hand(extra, false))),
+                "old dish bin position is no longer interactive");
         interact(store, StoreLayout.DISH_BIN, now);
         check(store.snapshot(0, now).hands().equals(List.of(Hand.EMPTY, new Hand(extra, false))),
                 "dish bin leaves food in the same hand");
+    }
+
+    private static void testDiscardAtMovedTarget() {
+        Store store = new Store(42);
+        store.begin(0);
+        long now = GameConfig.ARRIVAL_GAP_MIN_MS;
+        store.update(now);
+        Menu order = store.orderedMenu(0);
+        interact(store, StoreLayout.TABLES.getFirst(), now);
+        cook(store, order, now);
+        now += order.cookTimeMs;
+        store.update(now);
+        interact(store, station(order), now);
+        check(store.snapshot(0, now).hands().get(0).menu() == order, "food picked up before discard");
+
+        interact(store, new StoreLayout.Position(600, 350), now);
+        check(store.snapshot(0, now).hands().get(0).menu() == order,
+                "old discard position is no longer interactive");
+        interact(store, StoreLayout.DISCARD, now);
+        check(store.snapshot(0, now).hands().equals(List.of(Hand.EMPTY, Hand.EMPTY)),
+                "discard works at the moved position");
     }
 
     // 주문 메뉴를 양손에 들면 INTERACT는 손 선택 요청만, SERVE|손으로 고른 손만 서빙
