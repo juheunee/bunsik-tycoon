@@ -318,7 +318,7 @@ public final class GamePanel extends JPanel {
             g.setColor(new Color(19,12,8));g.fillRect(598,92,4,578);
         } else if (versus) {
             drawVersusStore(g,state,10,98,1180,566,(int)x,(int)y,left,hint,customers,nowMs);
-        } else drawStore(g,state,165,98,870,566,(int)x,(int)y,left,hint,customers,nowMs);
+        } else drawStore(g,state,130,98,940,566,(int)x,(int)y,left,hint,customers,nowMs);
         // 서버 PAUSE 상태 표시 (서버 안내 문구는 정지 화면 위에 보이도록 먼저 그림)
         if(paused){g.setColor(new Color(0,0,0,120));g.fillRect(0,92,1200,578);Sprites.center(g,versus?"잠시 멈춤":"일시 정지 (P: 계속)",600,400,40,Color.WHITE);}
         if(!notice.isEmpty()){Sprites.rounded(g,360,98,480,26,20,new Color(54,34,18,230),null);Sprites.center(g,notice,600,116,12,Sprites.YELLOW);}

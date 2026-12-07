@@ -7,7 +7,7 @@ import java.awt.geom.*;
 import java.io.InputStream;
 import java.util.Locale;
 
-/** docs/screenshots 참고. 외부 이미지 없이 직접 그리는 임시 그래픽. */
+/** 프로젝트 픽셀 리소스와 누락 시 Java2D 대체 그림. */
 public final class Sprites {
     private Sprites() { }
     private static final Font PIXEL_FONT = loadFont();
@@ -25,6 +25,7 @@ public final class Sprites {
                 .replace("→", "->").replace("▲", "^").replace("▼", "v").replace("♯", "#");
     }
     private static final java.util.Map<String, java.util.Optional<java.awt.image.BufferedImage>> images = new java.util.HashMap<>();
+    private static final java.util.Map<Menu,Rectangle> foodBounds = new java.util.EnumMap<>(Menu.class);
     /** 준비된 클래스패스 리소스만 읽는다. 없거나 손상됐으면 도형 렌더링을 유지한다. */
     public static synchronized java.util.Optional<java.awt.image.BufferedImage> image(String path) {
         return images.computeIfAbsent(path, key -> {
@@ -97,12 +98,64 @@ public final class Sprites {
         }
         g.dispose();
     }
+    /** 투명 여백을 제외해 메뉴판 안에서 음식 자체가 크게 보이도록 그린다. */
+    private static void menuFood(Graphics2D source,Menu menu,int x,int y,int width,int height) {
+        var image = image("/food/" + menu.name().toLowerCase(Locale.ROOT) + ".png");
+        if (image.isEmpty()) {plate(source,menu,x+width/2,y+height/2,Math.min(width,height));return;}
+        var food=image.get();
+        Rectangle bounds=foodBounds.computeIfAbsent(menu,unused->{
+            int minX=food.getWidth(),minY=food.getHeight(),maxX=0,maxY=0;
+            for(int py=0;py<food.getHeight();py+=2)for(int px=0;px<food.getWidth();px+=2)
+                if((food.getRGB(px,py)>>>24)>32){minX=Math.min(minX,px);minY=Math.min(minY,py);maxX=Math.max(maxX,px);maxY=Math.max(maxY,py);}
+            return new Rectangle(minX,minY,maxX-minX+1,maxY-minY+1);
+        });
+        if(bounds.width<=1||bounds.height<=1){plate(source,menu,x+width/2,y+height/2,Math.min(width,height));return;}
+        Graphics2D g=(Graphics2D)source.create();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g.drawImage(food,x,y,x+width,y+height,bounds.x,bounds.y,bounds.x+bounds.width,bounds.y+bounds.height,null);
+        g.dispose();
+    }
+    /** 식당 상단 간판. 메뉴판 높이와 식당의 게임 좌표는 그대로 둔다. */
+    public static void storeHeader(Graphics2D g) {
+        background(g,640,85);
+        rounded(g,8,7,80,32,4,RED,new Color(161,39,26));center(g,"분식왕",48,30,17,YELLOW);
+        Graphics2D awning=(Graphics2D)g.create();awning.translate(0,40);awning.clipRect(0,0,90,29);
+        awning.scale(.28,.43);awning(awning,320,60);awning.dispose();
+        rounded(g,94,8,445,54,5,new Color(255,220,77),new Color(137,91,40));
+        rounded(g,100,14,47,40,4,RED,null);center(g,"메뉴",124,41,15,Color.WHITE);
+        int i=0;
+        for(Menu menu:Menu.values()){
+            int cx=184+i*70;
+            menuFood(g,menu,cx-32,10,64,42);
+            g.setColor(new Color(255,239,178,224));g.fillRect(cx-34,48,68,13);
+            center(g,menu.label+" "+menu.price+"G",cx,58,9,INK);
+            i++;
+        }
+        g.setPaint(new GradientPaint(0,5,Color.WHITE,0,65,new Color(162,178,185)));
+        g.fillPolygon(new int[]{547,631,636,542},new int[]{6,6,60,60},4);
+        g.setColor(new Color(121,140,149));g.drawPolygon(new int[]{547,631,636,542},new int[]{6,6,60,60},4);
+        rounded(g,555,21,70,22,3,RED,null);center(g,"주 방",590,37,13,Color.WHITE);
+        g.setColor(RED);g.fillRect(0,68,640,10);g.setColor(new Color(255,208,60));g.fillRect(0,65,640,3);
+        g.setColor(new Color(125,137,139));g.setStroke(new BasicStroke(4));g.drawRect(1,1,637,477);
+    }
     public static void chef(Graphics2D source,int x,int y,boolean left,Menu holding) {
         chef(source, x, y, left, new StoreSnapshot.Hand(holding, false), StoreSnapshot.Hand.EMPTY);
     }
 
     public static void chef(Graphics2D source, int x, int y, boolean left,
             StoreSnapshot.Hand leftHand, StoreSnapshot.Hand rightHand) {
+        var sprite=image("/sprites/chef-pixel.png");
+        if(sprite.isPresent()){
+            Graphics2D pixels=(Graphics2D)source.create();
+            pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            pixels.translate(x,y);
+            if(left)pixels.scale(-1,1);
+            pixels.drawImage(sprite.get(),-30,-52,60,100,null);
+            pixels.dispose();
+            if(!leftHand.empty())plate(source,leftHand.menu(),x-30,y+16,30);
+            if(!rightHand.empty())plate(source,rightHand.menu(),x+30,y+16,30);
+            return;
+        }
         Graphics2D g=(Graphics2D)source.create();g.translate(x,y);g.scale(.78,.78);
         g.setColor(new Color(0,0,0,45));g.fillOval(-23,22,46,10);
         g.setColor(new Color(55,42,35));g.fillRoundRect(-15,9,10,18,5,5);g.fillRoundRect(6,9,10,18,5,5);
@@ -123,6 +176,23 @@ public final class Sprites {
 
     /** Walking changes only the leg image; clothing, face and patience stay data-driven. */
     public static void customer(Graphics2D g,int x,int y,int patience,int appearance,int walkFrame) {
+        int mood=patience<300?2:patience<600?1:0;
+        int variant=Math.floorMod(appearance,6);
+        var body=image("/sprites/customer-"+variant+"-"+mood+".png");
+        var feet=image("/sprites/customer-legs-"+(walkFrame<0?0:1+(walkFrame&1))+".png");
+        if(body.isPresent()&&feet.isPresent()){
+            Graphics2D pixels=(Graphics2D)g.create();
+            pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            pixels.setColor(new Color(0,0,0,40));pixels.fillOval(x-20,y+20,40,7);
+            pixels.drawImage(feet.get(),x-18,y+1,36,26,null);
+            pixels.drawImage(body.get(),x-28,y-53,56,70,null);
+            pixels.dispose();
+            if(patience>=0){
+                rounded(g,x-20,y-62,40,6,4,new Color(94,72,49),null);
+                rounded(g,x-18,y-61,36*patience/1000,4,3,patience<300?RED:patience<600?new Color(226,173,62):new Color(100,183,92),null);
+            }
+            return;
+        }
         g.setColor(new Color(0,0,0,40));g.fillOval(x-16,y+19,32,7);
         var legs = walkFrame < 0 ? java.util.Optional.<java.awt.image.BufferedImage>empty()
                 : image("/sprites/customer-step-" + (walkFrame & 1) + ".png");
@@ -148,6 +218,29 @@ public final class Sprites {
         text(g,value,x+7,y-7,11,RED);
     }
     public static void table(Graphics2D g,int x,int y,int number,StoreSnapshot.TableView table) {
+        var tableArt=image("/sprites/table-pixel.png");
+        var chairArt=image("/sprites/chair-pixel.png");
+        if(tableArt.isPresent()&&chairArt.isPresent()){
+            Graphics2D pixels=(Graphics2D)g.create();
+            pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            pixels.drawImage(chairArt.get(),x-20,y-56,40,36,null);
+            pixels.dispose();
+            if(table.state()!=TableState.EMPTY&&table.state()!=TableState.DIRTY){
+                customer(g,x,y-35,table.patience(),table.appearance());
+                if(table.state()==TableState.WAITING_ORDER)bubble(g,"주문!",x+22,y-83);
+                if(table.state()==TableState.WAITING_FOOD&&table.menu()!=null){rounded(g,x+23,y-95,34,29,5,Color.WHITE,INK);plate(g,table.menu(),x+40,y-80,27);}
+                if(table.state()==TableState.EATING)text(g,"냠냠",x+14,y-91,10,INK);
+            }
+            pixels=(Graphics2D)g.create();
+            pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            pixels.drawImage(tableArt.get(),x-56,y-28,112,68,null);
+            pixels.drawImage(chairArt.get(),x-20,y+35,40,36,null);
+            pixels.dispose();
+            if(table.state()==TableState.EATING)plate(g,table.menu(),x,y-3,38);
+            if(table.state()==TableState.DIRTY){plate(g,null,x-10,y-3,38);text(g,"+"+table.gold(),x+6,y-14,12,new Color(146,93,20));}
+            g.setColor(RED);g.fillOval(x+39,y+3,18,18);center(g,""+number,x+48,y+16,11,Color.WHITE);
+            return;
+        }
         g.setColor(new Color(134,26,19));g.fillRect(x-9,y-38,3,16);g.fillRect(x+5,y-38,3,16);
         g.setColor(RED);g.fillOval(x-13,y-39,26,11);
         if(table.state()!=TableState.EMPTY&&table.state()!=TableState.DIRTY) {
@@ -175,33 +268,41 @@ public final class Sprites {
         for(int y=0;y<height;y+=28){g.drawLine(0,y,width,y);for(int x=(y/28%2)*28;x<width;x+=56)g.drawLine(x,y,x,y+28);}
     }
     public static void stationKitchen(Graphics2D g) {
-        rounded(g,492,91,141,380,8,new Color(202,215,220),new Color(110,135,144));
+        rounded(g,492,91,141,380,8,new Color(182,207,218),new Color(91,123,137));
     }
 
     public static void cookStation(Graphics2D g, Menu menu, int x, int y, Long remainingMs) {
-        Color color = new Color(255,246,222);
-        if (remainingMs != null && remainingMs == 0) {
-            color = new Color(176,221,146);
-        } else if (remainingMs != null) {
-            color = new Color(234,144,50);
-        }
-        rounded(g,x-43,y-17,98,34,6,color,
-                new Color(113,132,140));
-        plate(g,menu,x-20,y,32);
-        if (remainingMs == null) {
-            center(g,"대기",x+24,y+4,10,INK);
-        } else if (remainingMs == 0) {
-            center(g,"완료",x+24,y+4,10,INK);
-        } else {
-            g.setColor(new Color(93,105,108));
-            g.fillRoundRect(x+4,y-3,42,7,5,5);
-            g.setColor(YELLOW);
-            int width = (int)(40 * Math.max(0, 1.0 - remainingMs / (double)menu.cookTimeMs));
-            g.fillRoundRect(x+5,y-2,width,5,4,4);
+        // 조리대 표시 위치만 시안에 맞춰 확장한다. 조리·상호작용 판정 좌표는 StoreLayout 그대로다.
+        int top=95+menu.ordinal()*49;
+        rounded(g,497,top,134,44,5,new Color(255,247,227),new Color(91,123,137));
+        menuFood(g,menu,502,top+2,66,39);
+        if(remainingMs==null){
+            rounded(g,579,top+11,43,22,4,new Color(104,117,122),null);
+            center(g,"대기",600,top+27,10,Color.WHITE);
+        }else if(remainingMs==0){
+            rounded(g,590,top+8,30,28,5,new Color(72,165,47),null);
+            g.setColor(Color.WHITE);g.setStroke(new BasicStroke(4));
+            g.drawLine(596,top+22,602,top+28);g.drawLine(602,top+28,614,top+14);
+        }else{
+            g.setColor(new Color(75,94,105));g.setStroke(new BasicStroke(2));g.drawOval(589,top+6,16,16);
+            g.drawLine(597,top+9,597,top+14);g.drawLine(597,top+14,602,top+16);
+            rounded(g,576,top+30,48,8,5,new Color(86,102,110),null);
+            int width=(int)(45*Math.max(0,1.0-remainingMs/(double)menu.cookTimeMs));
+            rounded(g,578,top+32,width,4,3,YELLOW,null);
         }
     }
 
     public static void kitchenBin(Graphics2D g, int x, int y, String label) {
+        String path=label.equals("폐기")?"/sprites/trash-pixel.png":"/sprites/sink-pixel-wide.png";
+        var art=image(path);
+        if(art.isPresent()){
+            Graphics2D pixels=(Graphics2D)g.create();
+            pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            if(label.equals("폐기"))pixels.drawImage(art.get(),x-18,y-15,36,36,null);
+            else pixels.drawImage(art.get(),x-60,y-19,92,38,null);
+            pixels.dispose();
+            return;
+        }
         rounded(g,x-23,y-12,46,24,6,new Color(83,101,110),null);
         center(g,label,x,y+4,11,Color.WHITE);
     }

@@ -18,10 +18,14 @@ public final class GameResourceTest {
                 "first walking frame in expected classpath state");
         check(Sprites.image("/sprites/customer-step-1.png").isEmpty() == missing,
                 "second walking frame in expected classpath state");
+        for(String name:new String[]{"chef-pixel.png","table-pixel.png","chair-pixel.png",
+                "customer-3-1.png","customer-legs-0.png","sink-pixel-wide.png","trash-pixel.png"})
+            check(Sprites.image("/sprites/"+name).isEmpty()==missing,
+                    "pixel sprite in expected classpath state: "+name);
         check(Sprites.image("/sprites/absent.png").isEmpty(), "missing image is safe");
         for (Menu menu : Menu.values()) {
             var food = Sprites.image("/food/" + menu.name().toLowerCase(Locale.ROOT) + ".png");
-            check(food.isPresent() && food.get().getColorModel().hasAlpha()
+            check(missing ? food.isEmpty() : food.isPresent() && food.get().getColorModel().hasAlpha()
                     && food.get().getWidth() > 0 && food.get().getHeight() > 0,
                     "transparent food image in classpath: " + menu);
         }
