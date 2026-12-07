@@ -16,8 +16,8 @@ public final class StoreLayout {
             new CookStation(Menu.SUNDAE, new Position(550, 244)),
             new CookStation(Menu.TWIGIM, new Position(550, 295)),
             new CookStation(Menu.EOMUK, new Position(550, 346)));
-    public static final Position DISCARD = new Position(607, 395);
-    public static final Position DISH_BIN = new Position(535, 395);
+    public static final Position DISCARD = new Position(562, 396);
+    public static final Position DISH_BIN = new Position(562, 444);
     public static final Position DISCARD_DISPLAY = DISCARD;
     public static final Position DISH_BIN_DISPLAY = DISH_BIN;
     public static final int KITCHEN_TARGET_REACH = 24;
