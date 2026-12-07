@@ -150,10 +150,10 @@ public final class Sprites {
             pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
             pixels.translate(x,y);
             if(left)pixels.scale(-1,1);
-            pixels.drawImage(sprite.get(),-30,-52,60,100,null);
+            pixels.drawImage(sprite.get(),-26,-46,52,88,null);
             pixels.dispose();
-            if(!leftHand.empty())plate(source,leftHand.menu(),x-30,y+16,30);
-            if(!rightHand.empty())plate(source,rightHand.menu(),x+30,y+16,30);
+            if(!leftHand.empty())plate(source,leftHand.menu(),x-25,y+14,30);
+            if(!rightHand.empty())plate(source,rightHand.menu(),x+25,y+14,30);
             return;
         }
         Graphics2D g=(Graphics2D)source.create();g.translate(x,y);g.scale(.78,.78);
@@ -268,12 +268,11 @@ public final class Sprites {
         for(int y=0;y<height;y+=28){g.drawLine(0,y,width,y);for(int x=(y/28%2)*28;x<width;x+=56)g.drawLine(x,y,x,y+28);}
     }
     public static void stationKitchen(Graphics2D g) {
-        rounded(g,492,91,141,380,8,new Color(182,207,218),new Color(91,123,137));
+        rounded(g,492,91,141,327,8,new Color(182,207,218),new Color(91,123,137));
     }
 
     public static void cookStation(Graphics2D g, Menu menu, int x, int y, Long remainingMs) {
-        // 조리대 표시 위치만 시안에 맞춰 확장한다. 조리·상호작용 판정 좌표는 StoreLayout 그대로다.
-        int top=95+menu.ordinal()*49;
+        int top=y-22;
         rounded(g,497,top,134,44,5,new Color(255,247,227),new Color(91,123,137));
         menuFood(g,menu,502,top+2,66,39);
         if(remainingMs==null){
@@ -298,8 +297,8 @@ public final class Sprites {
         if(art.isPresent()){
             Graphics2D pixels=(Graphics2D)g.create();
             pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            if(label.equals("폐기"))pixels.drawImage(art.get(),x-18,y-15,36,36,null);
-            else pixels.drawImage(art.get(),x-60,y-19,92,38,null);
+            if(label.equals("폐기"))pixels.drawImage(art.get(),x-13,y-16,26,32,null);
+            else pixels.drawImage(art.get(),x-40,y-16,80,32,null);
             pixels.dispose();
             return;
         }
