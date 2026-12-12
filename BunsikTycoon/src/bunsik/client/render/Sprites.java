@@ -240,7 +240,8 @@ public final class Sprites {
 
     /** Walking changes only the leg image; clothing, face and patience stay data-driven. */
     public static void customer(Graphics2D g,int x,int y,int patience,int appearance,int walkFrame) {
-        int mood=patience<300?2:patience<600?1:0;
+        // 인내심 -1은 식사 중(서빙 완료) 손님이므로 웃는 얼굴, 대체 그림의 표정 기준과 같음
+        int mood=patience<0?0:patience<300?2:patience<600?1:0;
         int variant=Math.floorMod(appearance,6);
         var body=image("/sprites/customer-"+variant+"-"+mood+".png");
         var feet=image("/sprites/customer-legs-"+(walkFrame<0?0:1+(walkFrame&1))+".png");
@@ -369,7 +370,7 @@ public final class Sprites {
         if(art.isPresent()){
             Graphics2D pixels=(Graphics2D)g.create();
             pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            if(label.equals("폐기"))pixels.drawImage(art.get(),x-17,y-20,34,40,null);
+            if(label.equals("폐기"))pixels.drawImage(art.get(),x-21,y-25,42,50,null);
             else pixels.drawImage(art.get(),x-46,y-19,92,38,null);
             pixels.dispose();
             return;
