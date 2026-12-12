@@ -27,6 +27,9 @@ public final class GameChatIntegrationTest {
                 int alphaId = a.until(MessageType.WELCOME, 3000).getInt(0);
                 b.send(new Message(MessageType.HELLO, "Beta", "VERSUS"));
                 b.until(MessageType.WELCOME, 3000);
+                // 서버는 WELCOME 다음에 대기실 등록, 두 사람이 모두 든 LOBBY를 받은 뒤에야 채팅 중계 대상이 확정됨
+                a.untilLobbyOf(2, 3000);
+                b.untilLobbyOf(2, 3000);
                 solo.send(new Message(MessageType.HELLO, "Solo", "SOLO"));
                 solo.until(MessageType.WELCOME, 3000);
 
@@ -116,6 +119,14 @@ public final class GameChatIntegrationTest {
                 if (message.type() == type) return message;
             }
             throw new AssertionError("No " + type);
+        }
+        Message untilLobbyOf(int members, int timeoutMs) throws Exception {
+            long deadline = System.nanoTime() + timeoutMs * 1_000_000L;
+            while (System.nanoTime() < deadline) {
+                Message lobby = until(MessageType.LOBBY, Math.max(1, (int) ((deadline - System.nanoTime()) / 1_000_000L)));
+                if (lobby.size() == members) return lobby;
+            }
+            throw new AssertionError("No LOBBY with " + members + " members");
         }
         void noChat(int timeoutMs) throws Exception {
             long deadline = System.nanoTime() + timeoutMs * 1_000_000L;
