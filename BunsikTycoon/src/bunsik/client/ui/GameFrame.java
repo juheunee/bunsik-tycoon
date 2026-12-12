@@ -267,7 +267,8 @@ public final class GameFrame extends JFrame {
                 }
                 case TOAST -> {
                     if (phase != Phase.PLAYING) return;
-                    game.serverNotice(m.get(0));
+                    String message = m.get(0);
+                    if (!message.matches("\\d+번 테이블 주문: .+")) game.serverNotice(message);
                 }
                 case GAME_OVER -> {
                     if (phase != Phase.PLAYING && phase != Phase.ENDING) return;

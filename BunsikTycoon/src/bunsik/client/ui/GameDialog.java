@@ -28,7 +28,7 @@ final class GameDialog extends JDialog {
                 g.dispose();
             }
         };
-        content.setPreferredSize(new Dimension(560,exitConfirm?260:410));
+        content.setPreferredSize(new Dimension(560,exitConfirm?260:340));
         setContentPane(content);
         if (exitConfirm) {
             JButton leave=UiKit.button("나가기",new Color(122,83,56),()->{exitSelected=true;dispose();});
@@ -40,10 +40,9 @@ final class GameDialog extends JDialog {
         } else {
             String[] lines={
                     "이동  방향키 / WASD     상호작용  SPACE",
-                    "영업  주문 → 조리 → 서빙 → 그릇 정리",
-                    "손님  대기줄 · 테이블 · 인내심",
-                    "상점  B     일시정지  P (1P)",
-                    "2P  H 상대 식당 · Enter 채팅"
+                    "상점  B     나가기 확인  ESC",
+                    "1P  일시정지 / 계속  P",
+                    "2P  상대 식당 보기 / 숨기기  H     채팅  Enter"
             };
             int y=94;
             for(String line:lines){
@@ -52,7 +51,7 @@ final class GameDialog extends JDialog {
                 label.setBounds(24,y,512,37);content.add(label);y+=43;
             }
             JButton close=UiKit.button("닫기",Sprites.RED,this::dispose);
-            close.setBounds(192,332,176,48);content.add(close);
+            close.setBounds(192,270,176,48);content.add(close);
             getRootPane().setDefaultButton(close);
             key("ENTER",this::dispose);
         }

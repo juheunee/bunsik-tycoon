@@ -295,33 +295,31 @@ public final class GamePanel extends JPanel {
         Sprites.rounded(g,1058,9,128,44,7,new Color(57,26,12),null);Sprites.text(g,"남은 시간",1068,25,10,UiKit.CREAM);
         long seconds=(state.timeLeftMs()+999)/1000;Sprites.center(g,String.format("%d:%02d",seconds/60,seconds%60),1122,45,24,Sprites.YELLOW);
         g.setColor(new Color(63,38,22));g.fillRect(0,60,1200,32);
-        Sprites.text(g,"내 식당 · "+nickname,14,82,14,Sprites.YELLOW);
+        Sprites.text(g,nickname+"의 식당",14,82,14,Sprites.YELLOW);
         boolean split = versus && !hideOpponent;
-        String hands = "왼손 · " + state.hands().get(0).label() + "   오른손 · " + state.hands().get(1).label();
-        if (split) Sprites.text(g,hands,14,138,14,UiKit.CREAM);
-        else Sprites.text(g,hands,versus ? 420 : 260,82,14,UiKit.CREAM);
         Interaction target=blocked?null:target();
         String hint=choosingHand!=null?"← "+state.hands().get(0).label()+", → "+state.hands().get(1).label()
                 :pending!=null?"서버 응답 대기":target==null?"":target.hint();
         long nowMs = System.nanoTime() / 1_000_000L;
         if (split) {
-            Sprites.text(g,"상대 식당 · "+otherName,615,82,14,Sprites.YELLOW);
-            drawVersusStore(g,state,10,150,580,510,(int)x,(int)y,left,hint,customers,nowMs);
+            Sprites.text(g,otherName+"의 식당",615,82,14,Sprites.YELLOW);
+            drawVersusStore(g,state,10,92,580,435,(int)x,(int)y,left,hint,customers,nowMs);
             if (opponent == null) {
                 Sprites.center(g,"상대 식당 상태를 기다리는 중",900,400,18,UiKit.CREAM);
             } else {
-                String satisfaction = opponent.satisfaction()<0 ? "-" : opponent.satisfaction()+"%";
-                Sprites.text(g,"골드 "+opponent.gold()+" · 손님 "+opponent.servedCustomers()+" · 판매 "
-                        +opponent.sales()+" · 만족도 "+satisfaction,615,138,13,UiKit.CREAM);
-                drawVersusStore(g,opponent,610,150,580,510,opponent.chefX(),opponent.chefY(),opponent.facingLeft(),"",opponentCustomers,nowMs);
+                drawVersusStore(g,opponent,610,92,580,435,opponent.chefX(),opponent.chefY(),opponent.facingLeft(),"",opponentCustomers,nowMs);
             }
             g.setColor(new Color(19,12,8));g.fillRect(598,92,4,578);
         } else if (versus) {
-            drawVersusStore(g,state,10,98,1180,566,(int)x,(int)y,left,hint,customers,nowMs);
+            drawVersusStore(g,state,10,92,1180,578,(int)x,(int)y,left,hint,customers,nowMs);
         } else drawStore(g,state,130,98,940,566,(int)x,(int)y,left,hint,customers,nowMs);
         // 서버 PAUSE 상태 표시 (서버 안내 문구는 정지 화면 위에 보이도록 먼저 그림)
         if(paused){g.setColor(new Color(0,0,0,120));g.fillRect(0,92,1200,578);Sprites.center(g,versus?"잠시 멈춤":"일시 정지 (P: 계속)",600,400,40,Color.WHITE);}
-        if(!notice.isEmpty()){Sprites.rounded(g,360,98,480,26,20,new Color(54,34,18,230),null);Sprites.center(g,notice,600,116,12,Sprites.YELLOW);}
+        if(!notice.isEmpty()){
+            int noticeY=split?540:98;
+            Sprites.rounded(g,360,noticeY,480,26,20,new Color(54,34,18,230),null);
+            Sprites.center(g,notice,600,noticeY+18,12,Sprites.YELLOW);
+        }
         if(countdown>0){g.setColor(new Color(0,0,0,145));g.fillRect(0,92,1200,578);Sprites.center(g,""+countdown,600,422,135,Sprites.RED);Sprites.center(g,""+countdown,600,416,125,Sprites.YELLOW);}
         g.dispose();
     }
