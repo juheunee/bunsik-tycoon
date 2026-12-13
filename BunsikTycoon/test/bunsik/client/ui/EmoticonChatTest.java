@@ -36,7 +36,8 @@ public final class EmoticonChatTest {
                     "allowed codes become images, unknown code stays text");
             int icons = 0;
             for (int i = 0; i < document.getLength(); i++) {
-                if (StyleConstants.getIcon(document.getCharacterElement(i).getAttributes()) != null) icons++;
+                var attributes = document.getCharacterElement(i).getAttributes();
+                if (StyleConstants.getIcon(attributes) != null || StyleConstants.getComponent(attributes) != null) icons++;
             }
             check(icons == 6, "all six images rendered");
             JPanel controls = (JPanel) chat.getComponent(1);
@@ -48,26 +49,36 @@ public final class EmoticonChatTest {
                     && ((JButton) choices.getComponent(4)).getToolTipText().contains(":fire:")
                     && ((JButton) choices.getComponent(5)).getToolTipText().contains(":trophy:"),
                     "button order is smile, crying, heart, broken heart, fire, trophy");
+            chat.input().setText("좋아");
             ((JButton) choices.getComponent(2)).doClick();
-            check(sent.size() == 2 && sent.get(1).get(0).equals(":heart:"), "button sends approved code");
+            check(sent.size() == 1 && chat.input().getText().equals("좋아:heart:"), "button inserts code after text without sending");
+            chat.input().postActionEvent();
+            check(sent.size() == 2 && sent.get(1).get(0).equals("좋아:heart:"), "Enter sends text and code together");
             chat.input().setText("normal text");
             chat.input().postActionEvent();
             check(sent.size() == 3 && sent.get(2).get(0).equals("normal text"), "ordinary chat remains usable");
             chat.setGameMode(true);
             chat.beginGameInput();
             chat.enterReleased();
+            chat.input().setText("가자");
+            ((JButton) choices.getComponent(4)).doClick();
+            check(sent.size() == 3 && chat.isEditing(), "game button only inserts");
+            chat.input().postActionEvent();
+            check(sent.size() == 4 && sent.get(3).get(0).equals("가자:fire:") && chat.isEditing(),
+                    "game Enter sends and keeps the input open");
+            chat.leaveGameInput();
             ((JButton) choices.getComponent(0)).doClick();
-            check(sent.size() == 4 && sent.get(3).get(0).equals(":smile:") && !chat.isEditing(),
-                    "game button sends and restores controls");
+            check(chat.isEditing() && chat.input().getText().equals(":smile:"), "button opens game input when closed");
+            chat.input().postActionEvent();
+            check(sent.size() == 5 && sent.get(4).get(0).equals(":smile:") && chat.isEditing(),
+                    "mouse-opened game input sends on first Enter");
             chat.setGameMode(false);
             ((JButton) choices.getComponent(1)).doClick();
             ((JButton) choices.getComponent(3)).doClick();
-            check(sent.size() == 6 && sent.get(4).get(0).equals(":cry:")
-                    && sent.get(5).get(0).equals(":broken_heart:"), "new buttons send approved codes");
-            ((JButton) choices.getComponent(4)).doClick();
             ((JButton) choices.getComponent(5)).doClick();
-            check(sent.size() == 8 && sent.get(6).get(0).equals(":fire:")
-                    && sent.get(7).get(0).equals(":trophy:"), "game reaction buttons send approved codes");
+            chat.input().postActionEvent();
+            check(sent.size() == 6 && sent.get(5).get(0).equals(":cry::broken_heart::trophy:"),
+                    "several codes in one message");
             System.out.println("EmoticonChatTest: PASS (allowlist, buttons, images, text)");
             return null;
         });

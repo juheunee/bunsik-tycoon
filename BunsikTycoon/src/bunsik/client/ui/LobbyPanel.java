@@ -53,7 +53,10 @@ public final class LobbyPanel extends JPanel {
     public void setChatPanel(ChatPanel next) {
         if (chat != null) remove(chat);
         chat = next;
-        if (chat != null) add(chat);
+        if (chat != null) {
+            add(chat);
+            chat.setTranslucent(true);
+        }
         revalidate(); repaint();
     }
     public boolean isAwaitingReady() { return requestedReady != null; }
@@ -81,9 +84,10 @@ public final class LobbyPanel extends JPanel {
             int x=i==0?254:646;Player p=i<players.size()?players.get(i):null;
             Sprites.rounded(g,x+5,195,300,250,16,new Color(0,0,0,35),null);
             Sprites.rounded(g,x,190,300,250,16,UiKit.CREAM,p!=null&&p.id()==myId?Sprites.RED:new Color(173,159,137));
-            if (p != null) Sprites.text(g,p.id()==myId?"나":"상대",x+18,218,13,new Color(131,83,47));
-            Graphics2D chef=(Graphics2D)g.create();chef.translate(x+150,322);chef.scale(1.65,1.65);Sprites.chef(chef,0,0,false,null);chef.dispose();
-            Sprites.center(g,p==null?"입장 대기 중":p.name(),x+150,380,23,UiKit.INK);
+            // 이름은 카드 왼쪽 위 표시에 함께 (캐릭터, 상태 표시와 겹치지 않게)
+            if (p != null) Sprites.center(g,(p.id()==myId?"나":"상대")+" · "+p.name(),x+150,218,13,new Color(131,83,47));
+            // 캐릭터는 상태 표시(y=392)와 18px 띄움
+            Graphics2D chef=(Graphics2D)g.create();chef.translate(x+150,302);chef.scale(1.65,1.65);Sprites.chef(chef,0,0,false,null);chef.dispose();
             Sprites.rounded(g,x+90,392,120,32,30,p!=null&&p.ready()?new Color(74,155,39):new Color(202,191,172),null);
             Sprites.center(g,p==null?"빈 자리":p.ready()?"준비":"대기",x+150,414,15,Color.WHITE);
         }

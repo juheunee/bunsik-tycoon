@@ -38,14 +38,23 @@ public final class GameChatInputTest {
             chat.input().postActionEvent();
             check(sent.size() == 1 && sent.getFirst().type() == MessageType.CHAT
                     && sent.getFirst().get(0).equals("안녕 친구"), "one normalized send");
-            check(!chat.isEditing(), "game input resumes");
+            check(chat.isEditing(), "chat stays open after send");
+            chat.input().setText("연달아");
+            chat.input().postActionEvent();
+            check(sent.size() == 2 && sent.get(1).get(0).equals("연달아") && chat.isEditing(),
+                    "next message without clicking the chat again");
+            for (var listener : game.getMouseListeners()) {
+                listener.mousePressed(new java.awt.event.MouseEvent(game, java.awt.event.MouseEvent.MOUSE_PRESSED,
+                        0, 0, 10, 10, 1, false));
+            }
+            check(!chat.isEditing(), "clicking the game screen resumes game input");
             game.openChat();
             chat.enterReleased();
             chat.input().setText("   ");
             chat.input().postActionEvent();
-            check(sent.size() == 1 && chat.isEditing(), "blank message stays in editor");
+            check(sent.size() == 2 && chat.isEditing(), "blank message stays in editor");
             chat.cancel();
-            check(!chat.isEditing() && sent.size() == 1, "Escape cancels without send");
+            check(!chat.isEditing() && sent.size() == 2, "Escape cancels without send");
             chat.append(new Message(MessageType.CHAT, 1, "Alpha", "기록 유지"));
             JButton toggle = null;
             for (var child : game.getComponents()) {
@@ -61,7 +70,7 @@ public final class GameChatInputTest {
             action(game, "press-ESCAPE");
             action(game, "press-H");
             action(game, "press-SPACE");
-            check(exits.get() == 0 && sent.size() == 1, "modal dialog blocks game keys");
+            check(exits.get() == 0 && sent.size() == 2, "modal dialog blocks game keys");
             game.setDialogOpen(false);
             action(game, "press-ESCAPE");
             check(exits.get() == 1, "game keys resume after dialog closes");
