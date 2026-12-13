@@ -36,6 +36,8 @@ public final class ChatPanel extends JPanel {
     private final Runnable beforeGameInput;
     private boolean editing, gameMode, enterArmed, composing;
     private static final Color BROWN = new Color(103, 69, 47), LINE = new Color(173, 159, 137);
+    // 채팅창 바탕색: 살구색 (대기실 크림색 배경, 게임 화면의 어두운 바닥과 모두 구분)
+    private static final Color PANEL = new Color(246, 214, 178);
     // 대화 기록 속 이모티콘 크기 (글자 높이 기준)
     private static final int HISTORY_ICON = 18;
     // 배경 불투명도: 대기실은 뒤 음식 그림이 비치게, 게임 화면은 거의 불투명
@@ -49,9 +51,9 @@ public final class ChatPanel extends JPanel {
         this.sender = sender;
         this.beforeGameInput = beforeGameInput;
         this.afterGameInput = afterGameInput;
-        setLayout(new BorderLayout(4, 4));
+        setLayout(new BorderLayout(4, 2));
         setOpaque(false);
-        setBorder(BorderFactory.createEmptyBorder(24, 10, 8, 10));
+        setBorder(BorderFactory.createEmptyBorder(22, 10, 7, 10));
         history.setEditable(false);
         history.setOpaque(false);
         history.setFont(Sprites.font(13, Font.PLAIN));
@@ -63,7 +65,7 @@ public final class ChatPanel extends JPanel {
         scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         styleScrollBar(scroll.getVerticalScrollBar());
         add(scroll, BorderLayout.CENTER);
-        JPanel controls = new JPanel(new BorderLayout(4, 4));
+        JPanel controls = new JPanel(new BorderLayout(4, 3));
         controls.setOpaque(false);
         choices.setOpaque(false);
         choices.setVisible(false);
@@ -133,7 +135,7 @@ public final class ChatPanel extends JPanel {
         Graphics2D g = (Graphics2D) graphics.create();
         Sprites.quality(g);
         Sprites.rounded(g, 1, 1, getWidth() - 3, getHeight() - 3, 12,
-                new Color(UiKit.CREAM.getRed(), UiKit.CREAM.getGreen(), UiKit.CREAM.getBlue(), alpha), BROWN);
+                new Color(PANEL.getRed(), PANEL.getGreen(), PANEL.getBlue(), alpha), BROWN);
         Sprites.center(g, "채팅", getWidth() / 2, 18, 12, BROWN);
         g.dispose();
     }
@@ -252,9 +254,8 @@ public final class ChatPanel extends JPanel {
         }
     }
 
-    /** 이모티콘 버튼: 입력칸의 커서 위치에 코드만 넣고, 전송은 Enter로 글자와 함께 */
+    /** 이모티콘 버튼: 입력칸의 커서 위치에 코드만 넣고, 전송은 Enter로 글자와 함께 (이모티콘 줄은 스마일 버튼으로만 닫음) */
     private void insertEmoticon(Emoticons emoticon) {
-        showChoices(false);
         if (gameMode && !editing) {
             beforeGameInput.run();
             editing = true;
@@ -285,6 +286,8 @@ public final class ChatPanel extends JPanel {
         lastBody = display.substring(prefixEnd);
         StyledDocument document = history.getStyledDocument();
         try {
+            // 줄바꿈은 대화 사이에만 (마지막 대화 아래에 빈 줄을 남기지 않음)
+            if (document.getLength() > 0) document.insertString(document.getLength(), "\n", null);
             document.insertString(document.getLength(), display.substring(0, prefixEnd), null);
             String body = display.substring(prefixEnd);
             Matcher matcher = Emoticons.codes(body);
@@ -304,7 +307,7 @@ public final class ChatPanel extends JPanel {
                 }
                 previous = matcher.end();
             }
-            document.insertString(document.getLength(), body.substring(previous) + "\n", null);
+            document.insertString(document.getLength(), body.substring(previous), null);
         } catch (BadLocationException e) {
             throw new IllegalStateException("Cannot append chat", e);
         }
