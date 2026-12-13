@@ -44,12 +44,13 @@ public final class UiKit {
                 Graphics2D g=(Graphics2D)graphics.create();
                 int side=Math.min(getWidth(),getHeight())-2;
                 int x=(getWidth()-side)/2,y=(getHeight()-side)/2;
+                // 빨간 상단 바, 차양 위에서도 눈에 띄도록 노란 바탕에 갈색 물음표 (마우스를 올리면 연한 노랑)
                 g.setColor(new Color(126,43,27));g.fillRect(x,y,side,side);
-                g.setColor(getModel().isRollover()?Sprites.YELLOW:Sprites.RED);
+                g.setColor(getModel().isRollover()?new Color(255,232,150):Sprites.YELLOW);
                 g.fillRect(x+3,y+3,side-6,side-6);
                 int pixel=Math.max(2,(side-12)/7);
                 int glyphX=getWidth()/2-pixel*5/2,glyphY=getHeight()/2-pixel*7/2;
-                g.setColor(Color.WHITE);
+                g.setColor(new Color(126,43,27));
                 for(int row=0;row<pixels.length;row++)for(int col=0;col<5;col++)
                     if(pixels[row].charAt(col)=='1')g.fillRect(glyphX+col*pixel,glyphY+row*pixel,pixel,pixel);
                 g.dispose();
