@@ -53,7 +53,10 @@ public final class LobbyPanel extends JPanel {
     public void setChatPanel(ChatPanel next) {
         if (chat != null) remove(chat);
         chat = next;
-        if (chat != null) add(chat);
+        if (chat != null) {
+            add(chat);
+            chat.setTranslucent(true);
+        }
         revalidate(); repaint();
     }
     public boolean isAwaitingReady() { return requestedReady != null; }

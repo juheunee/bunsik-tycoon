@@ -148,7 +148,26 @@ public final class GamePanel extends JPanel {
         opponentButton.setFocusable(false);
         opponentButton.setVisible(false);
         add(opponentButton);
-        chatToggle=UiKit.button("채팅 접기 ▼",new Color(103,69,47),()->setChatCollapsed(!chatCollapsed));
+        // 접힘: 마지막 대화 한 줄을 보여 주는 채팅 바, 펼침: 채팅창 오른쪽 위 접기 단추 (버튼 글자는 테스트와 화면 읽기용)
+        chatToggle=new JButton("채팅 펼치기 ▲"){
+            @Override protected void paintComponent(Graphics graphics){
+                Graphics2D g=(Graphics2D)graphics.create();Sprites.quality(g);
+                Color brown=new Color(103,69,47);
+                int w=getWidth(),h=getHeight();
+                if(chatCollapsed){
+                    Sprites.rounded(g,1,1,w-3,h-3,10,new Color(255,246,228,235),brown);
+                    Sprites.text(g,"채팅",10,h/2+5,12,brown);
+                    if(chat!=null)chat.paintPreview(g,48,h/2+5,w-30);
+                    g.setColor(brown);g.fillPolygon(new int[]{w-22,w-12,w-17},new int[]{h/2+3,h/2+3,h/2-3},3);
+                }else{
+                    g.setColor(brown);g.fillPolygon(new int[]{w/2-5,w/2+5,w/2},new int[]{h/2-3,h/2-3,h/2+3},3);
+                }
+                g.dispose();
+            }
+        };
+        chatToggle.setContentAreaFilled(false);chatToggle.setBorderPainted(false);chatToggle.setFocusPainted(false);
+        chatToggle.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        chatToggle.addActionListener(e->setChatCollapsed(!chatCollapsed));
         chatToggle.setFocusable(false);
         chatToggle.setVisible(false);
         add(chatToggle);
@@ -188,10 +207,15 @@ public final class GamePanel extends JPanel {
         if (chat == next) return;
         if (chat != null) remove(chat);
         chat = next;
-        chatCollapsed = false;
-        if (chat != null) add(chat);
+        // 게임 중 채팅은 기본으로 접힘, Enter 또는 채팅 바로 펼침
+        chatCollapsed = true;
+        if (chat != null) {
+            add(chat);
+            chat.setTranslucent(false);
+            chat.setVisible(false);
+        }
         chatToggle.setVisible(chat != null);
-        chatToggle.setText("채팅 접기 ▼");
+        chatToggle.setText("채팅 펼치기 ▲");
         revalidate(); repaint();
     }
     private void setChatCollapsed(boolean collapsed) {
@@ -278,8 +302,10 @@ public final class GamePanel extends JPanel {
         if (versus) {UiKit.bounds(this,exit,924,16,120,30);UiKit.bounds(this,help,688,16,36,30);}
         else {UiKit.bounds(this,exit,1060,64,120,26);UiKit.bounds(this,help,1008,12,40,40);}
         UiKit.bounds(this,opponentButton,740,16,170,30);
-        UiKit.bounds(this,chatToggle,1060,chatCollapsed?630:473,130,28);
-        if (chat != null) UiKit.bounds(this,chat,870,505,320,155);
+        // 2P 식당 그림 아래 빈 공간에 배치 (접힌 채팅 바는 펼친 채팅창의 아래쪽과 같은 높이)
+        if(chatCollapsed)UiKit.bounds(this,chatToggle,890,636,300,32);
+        else UiKit.bounds(this,chatToggle,1160,534,26,22);
+        if (chat != null) UiKit.bounds(this,chat,890,532,300,136);
     }
     @Override public void addNotify(){super.addNotify();timer.start();}
     @Override public void removeNotify(){timer.stop();clearInput();super.removeNotify();}
