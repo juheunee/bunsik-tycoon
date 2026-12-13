@@ -8,7 +8,7 @@ import javax.swing.*;
 
 public final class TitlePanel extends JPanel {
     public record Connection(String nickname,String host,int port,String mode) { }
-    private final JTextField nickname=new JTextField("주흔"),host=new JTextField("127.0.0.1"),port=new JTextField("9999");
+    private final JTextField nickname=new JTextField(),host=new JTextField("127.0.0.1"),port=new JTextField("9999");
     private final JButton solo,versus,demo,help;
     private String status="";
     public TitlePanel(Consumer<Connection> onStart,Runnable preview) {this(onStart,preview,()->{});}

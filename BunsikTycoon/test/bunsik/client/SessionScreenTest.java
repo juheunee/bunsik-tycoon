@@ -33,6 +33,9 @@ public final class SessionScreenTest {
                     for (Component component : frame.getContentPane().getComponents()) {
                         if (component instanceof JTextField field && field.getText().matches("[0-9]+")) {
                             field.setText(Integer.toString(server.getLocalPort()));
+                        } else if (component instanceof JTextField field && field.getText().isEmpty()) {
+                            // 닉네임 칸은 기본값이 없으므로 직접 입력
+                            field.setText("주흔");
                         }
                     }
                     click(frame, "혼자 하기 (1P)", 2);
