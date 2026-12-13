@@ -240,7 +240,8 @@ public final class Sprites {
 
     /** Walking changes only the leg image; clothing, face and patience stay data-driven. */
     public static void customer(Graphics2D g,int x,int y,int patience,int appearance,int walkFrame) {
-        int mood=patience<300?2:patience<600?1:0;
+        // 인내심 -1은 식사 중(서빙 완료) 손님이므로 웃는 얼굴, 대체 그림의 표정 기준과 같음
+        int mood=patience<0?0:patience<300?2:patience<600?1:0;
         int variant=Math.floorMod(appearance,6);
         var body=image("/sprites/customer-"+variant+"-"+mood+".png");
         var feet=image("/sprites/customer-legs-"+(walkFrame<0?0:1+(walkFrame&1))+".png");
@@ -351,9 +352,12 @@ public final class Sprites {
             rounded(g,579,top+11,43,22,4,new Color(104,117,122),null);
             center(g,"대기",600,top+27,10,Color.WHITE);
         }else if(remainingMs==0){
-            rounded(g,590,top+8,30,28,5,new Color(72,165,47),null);
-            g.setColor(Color.WHITE);g.setStroke(new BasicStroke(4));
-            g.drawLine(596,top+22,602,top+28);g.drawLine(602,top+28,614,top+14);
+            // 조리 완료: 메뉴판, 버튼과 같은 빨간 "완료!" 배지와 작은 반짝임
+            rounded(g,576,top+11,48,22,6,new Color(168,41,27),null);
+            rounded(g,577,top+10,46,21,6,RED,new Color(120,24,14));
+            center(g,"완료!",600,top+26,11,YELLOW);
+            g.setColor(YELLOW);g.fillRect(621,top+5,2,6);g.fillRect(619,top+7,6,2);
+            g.setColor(Color.WHITE);g.fillRect(577,top+33,2,4);g.fillRect(576,top+34,4,2);
         }else{
             g.setColor(new Color(75,94,105));g.setStroke(new BasicStroke(2));g.drawOval(589,top+6,16,16);
             g.drawLine(597,top+9,597,top+14);g.drawLine(597,top+14,602,top+16);
@@ -369,7 +373,7 @@ public final class Sprites {
         if(art.isPresent()){
             Graphics2D pixels=(Graphics2D)g.create();
             pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            if(label.equals("폐기"))pixels.drawImage(art.get(),x-17,y-20,34,40,null);
+            if(label.equals("폐기"))pixels.drawImage(art.get(),x-21,y-25,42,50,null);
             else pixels.drawImage(art.get(),x-46,y-19,92,38,null);
             pixels.dispose();
             return;
