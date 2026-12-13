@@ -100,10 +100,11 @@ public final class GamePanel extends JPanel {
         if (station!=null) {
             Menu menu=station.menu();
             Long remaining = state.stations().get(menu);
-            if (remaining == null) return new Interaction(menu, -1, "SPACE", true, true);
+            // 조리대 안내는 SPACE 대신 메뉴명 표시 (다섯 조리대 구분용)
+            if (remaining == null) return new Interaction(menu, -1, menu.label, true, true);
             if (remaining > 0) return new Interaction(menu, -1, menu.label + " 조리 중", false, false);
             boolean freeHand = state.hasFreeHand();
-            return new Interaction(menu, -1, freeHand ? "SPACE" : "한 손을 비워 주세요", freeHand, false);
+            return new Interaction(menu, -1, freeHand ? menu.label : "한 손을 비워 주세요", freeHand, false);
         }
         int nearest=-1;
         double best=StoreLayout.TABLE_REACH;

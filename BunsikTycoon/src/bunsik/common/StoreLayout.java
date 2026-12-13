@@ -21,6 +21,10 @@ public final class StoreLayout {
     public static final Position DISCARD_DISPLAY = DISCARD;
     public static final Position DISH_BIN_DISPLAY = DISH_BIN;
     public static final int KITCHEN_TARGET_REACH = 24;
+    // 조리대 위아래 판정 폭 (조리대 간격 51px보다 충분히 좁게 두어 옆 메뉴로 바뀌기 전 빈 구간 확보)
+    public static final int STATION_REACH_Y = 18;
+    // 폐기 위치, 설거지통 위아래 판정 폭 (두 위치 간격 48px 사이에 24px 빈 구간 확보)
+    public static final int KITCHEN_TARGET_REACH_Y = 12;
     public static final int TABLE_REACH = 70;
     public static final Position SPAWN = new Position(430, 265);
     // 기본 테이블 4개 배치 (홀 2열)
@@ -46,20 +50,22 @@ public final class StoreLayout {
         return Math.hypot(x - position.x(), y - position.y());
     }
 
+    /** 서 있는 조리대 (가로는 KITCHEN_TARGET_REACH, 세로는 STATION_REACH_Y 안, 서버 판정과 화면 안내 공통) */
     public static CookStation nearestStation(int x, int y) {
         CookStation nearest = null;
-        double best = KITCHEN_TARGET_REACH;
+        int best = STATION_REACH_Y;
         for (CookStation station : COOK_STATIONS) {
-            double distance = distance(station.position(), x, y);
-            if (distance < best) {
+            int dy = Math.abs(y - station.position().y());
+            if (Math.abs(x - station.position().x()) < KITCHEN_TARGET_REACH && dy < best) {
                 nearest = station;
-                best = distance;
+                best = dy;
             }
         }
         return nearest;
     }
 
+    /** 폐기 위치, 설거지통 판정 (가로는 KITCHEN_TARGET_REACH, 세로는 KITCHEN_TARGET_REACH_Y 안, 서버 판정과 화면 안내 공통) */
     public static boolean nearKitchenTarget(Position target, int x, int y) {
-        return distance(target, x, y) < KITCHEN_TARGET_REACH;
+        return Math.abs(x - target.x()) < KITCHEN_TARGET_REACH && Math.abs(y - target.y()) < KITCHEN_TARGET_REACH_Y;
     }
 }
