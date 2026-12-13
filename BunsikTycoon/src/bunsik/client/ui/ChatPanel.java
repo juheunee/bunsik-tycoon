@@ -54,7 +54,11 @@ public final class ChatPanel extends JPanel {
         setLayout(new BorderLayout(4, 2));
         setOpaque(false);
         setBorder(BorderFactory.createEmptyBorder(22, 10, 7, 10));
+        // 채팅창 빈 곳 클릭이 뒤의 게임 화면으로 전달되어 입력이 끝나지 않도록 여기서 받음
+        addMouseListener(new java.awt.event.MouseAdapter() { });
         history.setEditable(false);
+        // 대화 기록을 눌러도 입력칸 포커스 유지 (연달아 입력용)
+        history.setFocusable(false);
         history.setOpaque(false);
         history.setFont(Sprites.font(13, Font.PLAIN));
         history.setForeground(UiKit.INK);
@@ -247,8 +251,8 @@ public final class ChatPanel extends JPanel {
         try {
             Message request = ChatMessages.request(input.getText());
             sender.accept(request);
+            // 보낸 뒤에도 입력칸 유지, 게임 화면 클릭이나 ESC로만 게임 조작 복귀
             input.setText("");
-            if (gameMode) finish();
         } catch (IllegalArgumentException ignored) {
             // Keep invalid text available for editing. The protocol rejects blank/overlong text.
         }
@@ -264,6 +268,11 @@ public final class ChatPanel extends JPanel {
         enterArmed = true;
         input.replaceSelection(emoticon.code);
         input.requestFocusInWindow();
+    }
+
+    /** 게임 화면 클릭: 쓰던 글자는 남기고 게임 조작으로 복귀 */
+    public void leaveGameInput() {
+        if (gameMode && editing) finish();
     }
 
     public void cancel() {

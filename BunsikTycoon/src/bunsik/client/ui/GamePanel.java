@@ -189,6 +189,10 @@ public final class GamePanel extends JPanel {
         });
         bind("H",true,()->hDown=false);
         addFocusListener(new FocusAdapter(){@Override public void focusLost(FocusEvent e){clearInput();}});
+        // 게임 화면 클릭: 채팅 입력 중이면 입력을 끝내고 게임 조작으로 복귀
+        addMouseListener(new MouseAdapter(){@Override public void mousePressed(MouseEvent e){
+            if(chat!=null&&chat.isEditing())chat.leaveGameInput();else requestFocusInWindow();
+        }});
         timer=new Timer(GameConfig.INPUT_TICK_MS,e->{
             tick();
             long nowMs = System.nanoTime() / 1_000_000L;

@@ -110,6 +110,8 @@ public final class VersusScreenTest {
                 out.println("CHAT|27|Alpha|경기 인사");
                 waitFor(() -> chat.history().contains("경기 인사"));
                 onEdt(() -> {
+                    // 채팅은 보낸 뒤에도 열려 있으므로 게임 화면 클릭과 같은 방식으로 게임 조작 복귀
+                    chat.leaveGameInput();
                     action(game, "press-H");
                     action(game, "press-H");
                     check(button(frame, "상대 식당 보기").isVisible(), "held H toggles once");

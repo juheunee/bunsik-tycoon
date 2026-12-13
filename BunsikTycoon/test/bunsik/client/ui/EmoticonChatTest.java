@@ -64,12 +64,13 @@ public final class EmoticonChatTest {
             ((JButton) choices.getComponent(4)).doClick();
             check(sent.size() == 3 && chat.isEditing(), "game button only inserts");
             chat.input().postActionEvent();
-            check(sent.size() == 4 && sent.get(3).get(0).equals("가자:fire:") && !chat.isEditing(),
-                    "game Enter sends and restores controls");
+            check(sent.size() == 4 && sent.get(3).get(0).equals("가자:fire:") && chat.isEditing(),
+                    "game Enter sends and keeps the input open");
+            chat.leaveGameInput();
             ((JButton) choices.getComponent(0)).doClick();
             check(chat.isEditing() && chat.input().getText().equals(":smile:"), "button opens game input when closed");
             chat.input().postActionEvent();
-            check(sent.size() == 5 && sent.get(4).get(0).equals(":smile:") && !chat.isEditing(),
+            check(sent.size() == 5 && sent.get(4).get(0).equals(":smile:") && chat.isEditing(),
                     "mouse-opened game input sends on first Enter");
             chat.setGameMode(false);
             ((JButton) choices.getComponent(1)).doClick();
