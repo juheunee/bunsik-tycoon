@@ -83,7 +83,7 @@ public final class StoreKitchenTest {
         store.update(now);
         interact(store, station(first), now);
         check(store.snapshot(0, now).stations().get(first) == 0, "full hands leave ready food on the station");
-        interact(store, StoreLayout.DISH_BIN, now);
+        interact(store, StoreLayout.DISH_BIN_INTERACT, now);
         check(store.snapshot(0, now).hands().equals(List.of(Hand.EMPTY, Hand.EMPTY)), "dish bin empties both hands");
     }
 
@@ -106,10 +106,10 @@ public final class StoreKitchenTest {
         store.update(now);
         interact(store, StoreLayout.TABLES.getFirst(), now);
         check(store.snapshot(0, now).hands().equals(List.of(Hand.DISH, new Hand(extra, false))), "mixed carry");
-        interact(store, new StoreLayout.Position(600, 429), now);
+        interact(store, new StoreLayout.Position(610, 429), now);
         check(store.snapshot(0, now).hands().equals(List.of(Hand.DISH, new Hand(extra, false))),
                 "position outside both bin targets is not interactive");
-        interact(store, StoreLayout.DISH_BIN, now);
+        interact(store, StoreLayout.DISH_BIN_INTERACT, now);
         check(store.snapshot(0, now).hands().equals(List.of(Hand.EMPTY, new Hand(extra, false))),
                 "dish bin leaves food in the same hand");
     }

@@ -197,7 +197,8 @@ public final class Sprites {
             if(!rightHand.empty())plate(source,rightHand.menu(),x+28,y+14,30);
             return;
         }
-        Graphics2D g=(Graphics2D)source.create();g.translate(x,y);g.scale(.78,.78);
+        // 대체 그림도 PNG와 같은 발바닥 y+43에 맞춘다.
+        Graphics2D g=(Graphics2D)source.create();g.translate(x,y+StoreLayout.CHEF_FOOT_OFFSET_Y-21);g.scale(.78,.78);
         g.setColor(new Color(0,0,0,45));g.fillOval(-23,22,46,10);
         g.setColor(new Color(55,42,35));g.fillRoundRect(-15,9,10,18,5,5);g.fillRoundRect(6,9,10,18,5,5);
         rounded(g,-25,-27,50,42,20,Color.WHITE,null);
