@@ -11,13 +11,18 @@ import java.awt.Graphics2D;
 final class KitchenOverlay {
     private KitchenOverlay() { }
 
-    static void paint(Graphics2D g, StoreSnapshot state, DowntownInterior interior) {
+    /** 강조할 조리대: 요리사가 선 메뉴 칸(서버 판정과 같은 기준), 두 손이 모두 차 있으면 없음 */
+    static StoreLayout.CookStation selectedStation(StoreSnapshot state, int chefX, int chefY) {
+        return state.hasFreeHand() ? StoreLayout.nearestStation(chefX, chefY) : null;
+    }
+
+    static void paint(Graphics2D g, StoreSnapshot state, DowntownInterior interior, StoreLayout.CookStation selected) {
         if (interior == null) Sprites.stationKitchen(g);
         else Sprites.downtownKitchen(g, interior);
         for (var station : StoreLayout.COOK_STATIONS) {
             var menu = station.menu();
             Long remaining = state.stations().get(menu);
-            Sprites.cookStation(g, station, remaining);
+            Sprites.cookStation(g, station, remaining, station == selected);
         }
         var discard = StoreLayout.DISCARD_DISPLAY;
         Sprites.kitchenBin(g, discard.x(), discard.y(), "폐기");
