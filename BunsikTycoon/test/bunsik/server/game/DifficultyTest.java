@@ -1,12 +1,13 @@
 package bunsik.server.game;
 
+import bunsik.common.CustomerType;
 import bunsik.common.DifficultyConfig;
 import bunsik.common.Message;
 import bunsik.common.MessageType;
 import bunsik.common.StoreInfo;
 import java.util.List;
 
-/** 단계별 난이도, VIP 추첨, STORE_INFO 형식 검사 */
+/** 단계별 난이도, 손님 유형 추첨, STORE_INFO 형식 검사 */
 public final class DifficultyTest {
     public static void main(String[] args) {
         testStageBoundaries();
@@ -27,15 +28,22 @@ public final class DifficultyTest {
     private static void testScheduleByStage() {
         CustomerSchedule schedule = new CustomerSchedule(7);
         boolean vipInStage3 = false;
-        for (int i = 0; i < 300; i++) {
+        int relaxedInStage1 = 0;
+        int normalInStage3 = 0;
+        for (int i = 0; i < 1000; i++) {
             CustomerSchedule.Draw first = schedule.next(1);
-            check(first.menu().ordinal() < 3 && !first.vip(), "stage 1: three menus, no VIP");
-            check(first.gap() >= 5_000 && first.gap() <= 8_000, "stage 1 gap");
+            check(first.menu().ordinal() < 3 && first.type() != CustomerType.VIP, "stage 1: three menus, no VIP");
+            check(first.gap() >= 6_000 && first.gap() <= 9_000, "stage 1 gap");
+            if (first.type() == CustomerType.RELAXED) relaxedInStage1++;
             CustomerSchedule.Draw third = schedule.next(3);
             check(third.gap() >= 3_000 && third.gap() <= 5_000, "stage 3 gap");
-            vipInStage3 |= third.vip();
+            vipInStage3 |= third.type() == CustomerType.VIP;
+            if (third.type() == CustomerType.NORMAL) normalInStage3++;
         }
         check(vipInStage3, "stage 3 draws VIP customers");
+        // 느긋한 손님 약 10%, 3단계에서도 일반 손님이 약 65% 이상
+        check(relaxedInStage1 > 60 && relaxedInStage1 < 140, "stage 1 relaxed about 10%: " + relaxedInStage1);
+        check(normalInStage3 > 600, "stage 3 normal at least about 65%: " + normalInStage3);
     }
 
     // 같은 seed의 두 식당은 3분 동안 같은 손님, 같은 단계, 같은 VIP 배치
@@ -60,14 +68,16 @@ public final class DifficultyTest {
 
     // STORE_INFO 인코딩, 해석 왕복과 빈 대기줄 표기
     private static void testStoreInfoRoundTrip() {
-        StoreInfo info = new StoreInfo(1, 2, List.of(false, true, false, false), List.of(true), 0, 0, 0);
+        var n = CustomerType.NORMAL;
+        StoreInfo info = new StoreInfo(1, 2, List.of(n, CustomerType.VIP, CustomerType.RELAXED, n),
+                List.of(CustomerType.VIP), 0, 0, 0, 3);
         String line = info.toMessage().encode();
-        check(line.equals("STORE_INFO|1|2|0,1,0,0|1|0|0|0"), "STORE_INFO format: " + line);
+        check(line.equals("STORE_INFO|1|2|0,1,2,0|1|0|0|0|3"), "STORE_INFO format: " + line);
         check(StoreInfo.fromMessage(Message.parse(line)).equals(info), "STORE_INFO round trip");
-        StoreInfo empty = new StoreInfo(0, 1, List.of(false, false, false, false), List.of(), 0, 0, 0);
-        check(empty.toMessage().encode().equals("STORE_INFO|0|1|0,0,0,0|-|0|0|0"), "empty queue is -");
+        StoreInfo empty = new StoreInfo(0, 1, List.of(n, n, n, n), List.of(), 0, 0, 0, 0);
+        check(empty.toMessage().encode().equals("STORE_INFO|0|1|0,0,0,0|-|0|0|0|0"), "empty queue is -");
         try {
-            StoreInfo.fromMessage(Message.parse("STORE_INFO|0|1|0,2|-|0|0|0"));
+            StoreInfo.fromMessage(Message.parse("STORE_INFO|0|1|0,3|-|0|0|0|0"));
             throw new AssertionError("invalid flag accepted");
         } catch (IllegalArgumentException expected) {
         }

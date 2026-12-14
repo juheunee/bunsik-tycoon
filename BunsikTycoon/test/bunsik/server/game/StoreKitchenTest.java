@@ -19,9 +19,9 @@ public final class StoreKitchenTest {
     }
 
     private static void testCookingAndServing() {
-        Store store = new Store(15); // 단계별 손님 간격에서 35초까지 서로 다른 두 주문과 대기줄 2명이 나오는 seed
+        Store store = new Store(1); // 단계별 손님 간격에서 42초까지 서로 다른 두 주문과 대기줄 2명이 나오는 seed
         store.begin(0);
-        long now = 35000;
+        long now = 42000;
         for (long tick = 1000; tick <= now; tick += 1000) store.update(tick);
         Menu first = store.orderedMenu(0);
         Menu second = store.orderedMenu(1);
@@ -157,8 +157,9 @@ public final class StoreKitchenTest {
     }
 
     private static String lastToast(Store store) {
-        List<Message> events = store.drainEvents();
-        return events.isEmpty() ? "" : events.getLast().get(0);
+        List<Message> toasts = store.drainEvents().stream()
+                .filter(m -> m.type() == MessageType.TOAST).toList();
+        return toasts.isEmpty() ? "" : toasts.getLast().get(0);
     }
 
     private static void cook(Store store, Menu menu, long now) {

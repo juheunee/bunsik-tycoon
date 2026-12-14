@@ -38,7 +38,7 @@ public final class UpgradeTest {
     // 테이블은 처음 4개, 강화마다 1개씩 최대 6개, 닫힌 테이블은 상호작용과 STATE에서 제외
     private static void testExtraTables() throws Exception {
         Store store = started();
-        check(store.snapshot(0, 0).tables().size() == 4 && store.storeInfo(0).vipTables().size() == 4, "four tables at start");
+        check(store.snapshot(0, 0).tables().size() == 4 && store.storeInfo(0).tableTypes().size() == 4, "four tables at start");
         setGold(store, 1000);
         buy(store, UpgradeType.TABLE);
         check(store.snapshot(0, 0).tables().size() == 5 && store.storeInfo(0).tableLevel() == 1, "fifth table opens");
@@ -86,8 +86,9 @@ public final class UpgradeTest {
     }
 
     private static String lastToast(Store store) {
-        List<Message> events = store.drainEvents();
-        return events.isEmpty() ? "" : events.getLast().get(0);
+        List<Message> toasts = store.drainEvents().stream()
+                .filter(m -> m.type() == MessageType.TOAST).toList();
+        return toasts.isEmpty() ? "" : toasts.getLast().get(0);
     }
 
     // 손님 서빙 없이 구매를 시험하기 위한 골드 설정

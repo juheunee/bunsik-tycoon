@@ -1,6 +1,8 @@
 package bunsik.server.game;
 
+import bunsik.common.CustomerType;
 import bunsik.common.DifficultyConfig;
+import bunsik.common.EffectType;
 import bunsik.common.GameConfig;
 import bunsik.common.Menu;
 import bunsik.common.Message;
@@ -46,6 +48,9 @@ public final class Store {
     private int satisfactionCount;
     private int angry;
     private int stage = 1;
+    // 연속 서빙 수와 마지막 서빙 시각 (화난 손님 퇴장 또는 COMBO_WINDOW_MS 초과 시 0)
+    private int combo;
+    private long lastServeAt;
 
     public Store(long seed) {
         this.schedule = new CustomerSchedule(seed);
@@ -79,6 +84,7 @@ public final class Store {
             return;
         }
         updateStage(now);
+        expireCombo(now);
         arriveCustomers(now);
         dropImpatientCustomers(now);
         seatCustomers();
@@ -92,6 +98,14 @@ public final class Store {
         if (current != stage) {
             stage = current;
             toast(stage + "단계! 손님이 더 자주 오고 메뉴가 늘어나요");
+            effect(EffectType.STAGE, stage);
+        }
+    }
+
+    /** 마지막 서빙 후 콤보 유지 시간이 지나면 콤보 끊김 */
+    private void expireCombo(long now) {
+        if (combo > 0 && now - lastServeAt > GameConfig.COMBO_WINDOW_MS) {
+            combo = 0;
         }
     }
 
@@ -100,15 +114,18 @@ public final class Store {
             // 수용 여부와 무관한 동일 순서 추첨 (두 식당 명단 일치용), 단계는 도착 예정 시각 기준
             CustomerSchedule.Draw d = schedule.next(DifficultyConfig.stageAt(nextArrivalAt - startAt));
             if (queue.size() < GameConfig.QUEUE_CAPACITY) {
-                long patienceMs = d.vip()
-                        ? Math.round(GameConfig.PATIENCE_MS * DifficultyConfig.VIP_PATIENCE_RATE)
-                        : GameConfig.PATIENCE_MS;
+                double rate = switch (d.type()) {
+                    case VIP -> DifficultyConfig.VIP_PATIENCE_RATE;
+                    case RELAXED -> DifficultyConfig.RELAXED_PATIENCE_RATE;
+                    case NORMAL -> 1.0;
+                };
+                long patienceMs = Math.round(GameConfig.PATIENCE_MS * rate);
                 queue.addLast(new Customer(
                         nextCustomerId++,
                         d.menu(),
                         d.look(),
                         nextArrivalAt,
-                        d.vip(),
+                        d.type(),
                         patienceMs));
             } else {
                 toast("줄이 너무 길어서 손님이 그냥 지나갔어요");
@@ -138,7 +155,9 @@ public final class Store {
         visited++;
         angry++;
         satisfactionCount++;
+        combo = 0;
         toast("손님이 기다리다 지쳐서 화를 내며 떠났어요...");
+        effect(EffectType.ANGRY, 0);
     }
 
     private void seatCustomers() {
@@ -157,13 +176,20 @@ public final class Store {
         for (Table t : open()) {
             if (t.state == TableState.EATING && now >= t.customer.eatEndAt) {
                 Customer c = t.customer;
-                int price = c.menu.price * (c.vip ? DifficultyConfig.VIP_PRICE_MULTIPLIER : 1);
-                t.gold = price + (int) Math.round(price * GameConfig.TIP_RATE * c.patienceAtServe);
+                t.gold = mealGold(c);
                 t.customer = null;
                 t.state = TableState.DIRTY;
                 visited++;
             }
         }
+    }
+
+    /** 식사 값: 가격(VIP 2배) + 팁(인내심 비례, 느긋한 손님 절반, 서빙 당시 콤보만큼 추가) */
+    static int mealGold(Customer c) {
+        int price = c.menu.price * (c.type == CustomerType.VIP ? DifficultyConfig.VIP_PRICE_MULTIPLIER : 1);
+        double tipRate = c.type == CustomerType.RELAXED ? DifficultyConfig.RELAXED_TIP_RATE : 1.0;
+        double comboBonus = Math.min(GameConfig.COMBO_TIP_MAX, GameConfig.COMBO_TIP_STEP * Math.max(0, c.comboAtServe - 1));
+        return price + (int) Math.round(price * GameConfig.TIP_RATE * c.patienceAtServe * tipRate * (1 + comboBonus));
     }
 
     private void finishCooking(long now) {
@@ -229,6 +255,7 @@ public final class Store {
             case WAITING_ORDER -> {
                 t.state = TableState.WAITING_FOOD;
                 toast(no + "번 테이블 주문: " + t.customer.menu.label);
+                effect(EffectType.ORDER, no);
             }
             case WAITING_FOOD -> serve(t, no, now);
             case EATING -> toast("맛있게 먹는 중이에요");
@@ -240,7 +267,7 @@ public final class Store {
                 }
                 chef.hands[hand] = Hand.DISH;
                 gold += t.gold;
-                toast("그릇을 들었어요! +" + t.gold + " 골드");
+                effect(EffectType.GOLD, t.gold);
                 t.clear();
                 seatCustomers();
             }
@@ -311,7 +338,11 @@ public final class Store {
     private void discardHand(int hand) {
         Menu menu = chef.hands[hand].menu();
         chef.hands[hand] = Hand.EMPTY;
+        // 벌점은 가지고 있는 골드까지만 차감 (0 아래로 내려가지 않음)
+        int penalty = Math.min(gold, (int) Math.round(menu.price * GameConfig.DISCARD_PENALTY_RATE));
+        gold -= penalty;
         toast((hand == 0 ? "왼손" : "오른손") + "의 " + menu.label + "을(를) 버렸어요.");
+        effect(EffectType.PENALTY, penalty);
     }
 
     /** 테이블 INTERACT 서빙: 주문 메뉴가 한 손에만 있으면 바로 서빙, 양손 모두면 손 선택 요청 */
@@ -350,6 +381,10 @@ public final class Store {
     private void serveHand(Table t, int no, int hand, long now) {
         Menu ordered = t.customer.menu;
         Customer c = t.customer;
+        expireCombo(now);
+        combo++;
+        lastServeAt = now;
+        c.comboAtServe = combo;
         c.patienceAtServe = c.patience(now);
         c.served = true;
         c.eatEndAt = now + GameConfig.EAT_MS;
@@ -359,6 +394,10 @@ public final class Store {
         satisfactionSum += c.patienceAtServe * 100.0;
         satisfactionCount++;
         toast(no + "번 테이블에 " + ordered.label + " 서빙 완료!");
+        effect(EffectType.SERVE, no);
+        if (combo >= 2) {
+            effect(EffectType.COMBO, combo);
+        }
     }
 
     private void onCook(Menu menu, long now) {
@@ -405,12 +444,17 @@ public final class Store {
             openTables++;
         }
         toast(type.label + " " + (level + 1) + "단계 구매! -" + price + "G");
+        effect(EffectType.BUY, price);
     }
 
     // ===== 결과 조회 =====
 
     private void toast(String text) {
         events.add(new Message(MessageType.TOAST, text));
+    }
+
+    private void effect(EffectType type, int value) {
+        events.add(new Message(MessageType.EFFECT, type.name(), value));
     }
 
     /** 쌓인 개인 메시지 꺼내기 */
@@ -454,6 +498,10 @@ public final class Store {
     public int tablePatience(int index, long now) {
         Customer c = tables[index].customer;
         return c == null ? -1 : (int) Math.round(c.patience(now) * 1000);
+    }
+
+    public int combo() {
+        return combo;
     }
 
     public int stage() {
@@ -531,23 +579,24 @@ public final class Store {
                 tableViews, queueViews);
     }
 
-    /** 단계, VIP, 강화 단계 (STORE_INFO) */
+    /** 단계, 손님 유형, 강화 단계, 콤보 (STORE_INFO) */
     public StoreInfo storeInfo(int slot) {
-        List<Boolean> vipTables = new ArrayList<>();
+        List<CustomerType> tableTypes = new ArrayList<>();
         for (Table t : open()) {
-            vipTables.add(t.customer != null && t.customer.vip);
+            tableTypes.add(t.customer == null ? CustomerType.NORMAL : t.customer.type);
         }
-        List<Boolean> vipQueue = new ArrayList<>();
+        List<CustomerType> queueTypes = new ArrayList<>();
         for (Customer c : queue) {
-            vipQueue.add(c.vip);
+            queueTypes.add(c.type);
         }
         return new StoreInfo(
                 slot,
                 stage,
-                vipTables,
-                vipQueue,
+                tableTypes,
+                queueTypes,
                 levels.get(UpgradeType.MOVE_SPEED),
                 levels.get(UpgradeType.COOK_SPEED),
-                levels.get(UpgradeType.TABLE));
+                levels.get(UpgradeType.TABLE),
+                combo);
     }
 }
