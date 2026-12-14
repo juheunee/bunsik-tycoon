@@ -12,7 +12,7 @@ import java.util.Map;
 public final class CustomerWalkAnimator {
     public enum Destination { QUEUE, TABLE }
     public record Visible(Destination destination, int index, int appearance,
-            double x, double y, int frame) { }
+            double x, double y, int frame, ChefWalk.Facing facing) { }
     private record Target(Destination destination, int index) { }
     private record Walk(Target target, int appearance, StoreLayout.Position from,
             StoreLayout.Position to, long startedMs, long durationMs) {
@@ -106,7 +106,8 @@ public final class CustomerWalkAnimator {
             double x = walk.from.x() + (walk.to.x() - walk.from.x()) * progress;
             double y = walk.from.y() + (walk.to.y() - walk.from.y()) * progress;
             result.add(new Visible(walk.target.destination, walk.target.index, walk.appearance,
-                    x, y, (int) ((nowMs - walk.startedMs) / 160) % 2));
+                    x, y, (int) ((nowMs - walk.startedMs) / 160) % 2,
+                    ChefWalk.direction(walk.to.x()-walk.from.x(),walk.to.y()-walk.from.y())));
         }
         return result;
     }

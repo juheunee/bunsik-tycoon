@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>분식왕 · 식당과 셰프 비교</title>
+<style>
+body{margin:0 auto;padding:24px;max-width:1200px;background:#fff4d9;color:#512c32;font:16px/1.6 system-ui,sans-serif}
+h1,h2{margin:12px 0} nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+button{font:inherit;font-weight:bold;cursor:pointer;border:2px solid #512c32;border-radius:6px;background:white;padding:6px 16px;color:inherit}
+button[aria-pressed=true]{background:#bf2938;color:white}
+img{display:block;max-width:100%;image-rendering:pixelated}
+figure{margin:0;min-width:0} figcaption{font-weight:bold;margin-bottom:6px}
+#room{display:flex;gap:12px} #walk{overflow:auto} #walk img{max-width:none}
+</style>
+<h1>분식왕 · 같은 주문, 세 가지 식당</h1>
+<nav aria-label="화면 선택">
+<button data-mode="both" aria-pressed="true">나란히</button>
+<button data-mode="before">기존</button>
+<button data-mode="after">배경 실험</button>
+<button data-mode="full">전체 도트</button>
+</nav>
+<div id="room">
+<figure id="before"><figcaption>기존</figcaption><img src="before.png" alt="체크 바닥과 원형 테이블"></figure>
+<figure id="after" hidden><figcaption>Downtown FREE 배경 실험</figcaption><img src="after.png" alt="흰 타일과 사각 테이블"></figure>
+<figure id="full"><figcaption>전체 도트 · 기본 실행</figcaption><img src="full.png" alt="크림색 바닥, 나무 테이블, 새 캐릭터와 다섯 메뉴"></figure>
+</div>
+<h2>양손 운반 · 김밥과 떡볶이</h2>
+<p>위에서부터 오른쪽, 아래, 왼쪽, 위로 이동합니다. 각 줄은 왼쪽부터 연속 6장입니다.</p>
+<div id="walk">
+<details open><summary>전체 도트</summary><img src="walk.png" alt="새 셰프 이동"></details>
+<details><summary>기존</summary><img src="old-walk.png" alt="기존 셰프 이동"></details>
+</div>
+<script>
+const buttons=document.querySelectorAll('button');
+for(const button of buttons) button.onclick=()=>{
+  const mode=button.dataset.mode;
+  for(const b of buttons) b.setAttribute('aria-pressed', String(b===button));
+  for(const f of document.querySelectorAll('figure'))
+    f.hidden=mode==='both'?f.id==='after':f.id!==mode;
+};
+</script>
+</html>

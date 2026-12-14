@@ -3,6 +3,8 @@ package bunsik.client.ui;
 import bunsik.common.*;
 import bunsik.common.Menu;
 import bunsik.client.render.StoreRenderer;
+import bunsik.client.render.DowntownInterior;
+import bunsik.client.render.ChefWalk;
 import bunsik.client.render.Sprites;
 import bunsik.client.render.CustomerWalkAnimator;
 import java.awt.*;
@@ -17,6 +19,7 @@ public final class GamePanel extends JPanel {
     private final Set<String> pressed=new HashSet<>();
     private final Consumer<Message> sender;
     private final Timer timer;
+    private final ChefWalk myWalk = new ChefWalk(), otherWalk = new ChefWalk();
     private final CustomerWalkAnimator customers = new CustomerWalkAnimator();
     private final CustomerWalkAnimator opponentCustomers = new CustomerWalkAnimator();
     private double x=state.chefX(),y=state.chefY();
@@ -196,7 +199,8 @@ public final class GamePanel extends JPanel {
         timer=new Timer(GameConfig.INPUT_TICK_MS,e->{
             tick();
             long nowMs = System.nanoTime() / 1_000_000L;
-            if (customers.active(nowMs) || opponentCustomers.active(nowMs)) repaint();
+            if (customers.active(nowMs) || opponentCustomers.active(nowMs)
+                    || myWalk.step()!=0 || otherWalk.step()!=0 && versus && !hideOpponent && opponent!=null) repaint();
         });
     }
     public void bind(String key,boolean release,Runnable action) {
@@ -364,13 +368,16 @@ public final class GamePanel extends JPanel {
         double height = scale*StoreLayout.HEIGHT/canvasY;
         drawStore(g,snapshot,bx+(w-width)/2,by+(h-height)/2,width,height,chefX,chefY,facingLeft,hint,animator,nowMs);
     }
-    private static void drawStore(Graphics2D g,StoreSnapshot state,double bx,double by,double w,double h,
+    private void drawStore(Graphics2D g,StoreSnapshot state,double bx,double by,double w,double h,
                                   int x,int y,boolean left,String hint,CustomerWalkAnimator animator,long nowMs){
         Graphics2D room=(Graphics2D)g.create();
         room.translate(bx,by);
         room.scale(w/StoreLayout.WIDTH,h/StoreLayout.HEIGHT);
         room.clipRect(0,0,StoreLayout.WIDTH,StoreLayout.HEIGHT);
-        StoreRenderer.paint(room,state,x,y,left,g2->KitchenOverlay.paint(g2,state),hint,animator,nowMs);
+        var interior = versus ? null : DowntownInterior.PREVIEW;
+        ChefWalk walk = animator == opponentCustomers ? otherWalk : myWalk;
+        walk.observe(x,y,nowMs);
+        StoreRenderer.paint(room,state,x,y,left,g2->KitchenOverlay.paint(g2,state,interior),hint,animator,nowMs,interior,walk);
         room.dispose();
     }
 }
