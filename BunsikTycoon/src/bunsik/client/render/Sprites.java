@@ -235,11 +235,57 @@ public final class Sprites {
         return art;
     }
     public static void customer(Graphics2D g,int x,int y,int patience,int appearance) {
-        customer(g, x, y, patience, appearance, -1);
+        customer(g, x, y, patience, appearance, -1, CustomerType.NORMAL);
+    }
+    public static void customer(Graphics2D g,int x,int y,int patience,int appearance,int walkFrame) {
+        customer(g, x, y, patience, appearance, walkFrame, CustomerType.NORMAL);
+    }
+
+    // 픽셀 그림 글자: k 갈색 테두리, y 노랑, r 빨강, w 흰색, b 하늘색
+    private static final String[] CROWN={"k..k..k","ky.ky.k","kyykyyk","kyyyyyk","kyryryk","kyyyyyk","kkkkkkk"};
+    private static final String[] CUP={"..b..b...","...b..b..","kkkkkkk..","kwwwwwkkk","kwwbwwk.k","kwwwwwkkk","kwwwwwk..",".kkkkk...","kkkkkkk.."};
+    private static final String[] HEART={".rr.rr.","rrrrrrr","rrwrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."};
+    private static final String[] ANGER={"r..r.","rr.rr",".....","rr.rr","r..r."};
+    public static final String[] STAR={"....k....","...kyk...","...kyk...","kkkkyykkk","kyyyyyyk.",".kyyyyk..","..kyyyk..",".kyk.kyk.","kk.....kk"};
+    private static final Color PIXEL_BROWN=new Color(126,43,27), SKY=new Color(110,180,240), GOLD_BAR=new Color(250,200,40);
+
+    /** 글자 배열 픽셀 그림 (gray이면 노랑 대신 회색, 빈 별 표시용) */
+    public static void pixelArt(Graphics2D g,String[] rows,int x,int y,int size,boolean gray) {
+        for(int r=0;r<rows.length;r++)for(int c=0;c<rows[r].length();c++){
+            Color color=switch(rows[r].charAt(c)){
+                case 'k'->PIXEL_BROWN; case 'y'->gray?new Color(210,200,185):YELLOW; case 'r'->new Color(226,52,44);
+                case 'w'->Color.WHITE; case 'b'->SKY; default->null;
+            };
+            if(color!=null){g.setColor(color);g.fillRect(x+c*size,y+r*size,size,size);}
+        }
+    }
+
+    /** 손님 머리 위 유형 표시(VIP 왕관, 느긋한 손님 찻잔)와 감정 표시(식사 중 하트, 인내심 30% 미만 화남) */
+    private static void customerMarks(Graphics2D g,int x,int y,int patience,CustomerType type) {
+        if(type==CustomerType.VIP)pixelArt(g,CROWN,x-10,y-85,3,false);
+        if(type==CustomerType.RELAXED)pixelArt(g,CUP,x-12,y-92,3,false);
+        // 말풍선(오른쪽)과 겹치지 않도록 감정 표시는 머리 왼쪽에 그림
+        if(patience<0){
+            int rise=(int)(System.currentTimeMillis()/120%8);
+            pixelArt(g,HEART,x-46,y-46-rise,3,false);
+            pixelArt(g,HEART,x-30,y-66-rise/2,2,false);
+        }else if(patience<300){
+            pixelArt(g,ANGER,x-38,y-44,3,false);
+        }
+    }
+
+    /** 인내심 막대: VIP 금색, 느긋한 손님 하늘색, 일반은 남은 양에 따라 초록, 노랑. 30% 미만은 모두 빨강 */
+    private static Color patienceColor(int patience,CustomerType type) {
+        if(patience<300)return RED;
+        return switch(type){
+            case VIP->GOLD_BAR;
+            case RELAXED->SKY;
+            case NORMAL->patience<600?new Color(226,173,62):new Color(100,183,92);
+        };
     }
 
     /** Walking changes only the leg image; clothing, face and patience stay data-driven. */
-    public static void customer(Graphics2D g,int x,int y,int patience,int appearance,int walkFrame) {
+    public static void customer(Graphics2D g,int x,int y,int patience,int appearance,int walkFrame,CustomerType type) {
         // 인내심 -1은 식사 중(서빙 완료) 손님이므로 웃는 얼굴, 대체 그림의 표정 기준과 같음
         int mood=patience<0?0:patience<300?2:patience<600?1:0;
         int variant=Math.floorMod(appearance,6);
@@ -254,8 +300,9 @@ public final class Sprites {
             pixels.dispose();
             if(patience>=0){
                 rounded(g,x-20,y-62,40,6,4,new Color(94,72,49),null);
-                rounded(g,x-18,y-61,36*patience/1000,4,3,patience<300?RED:patience<600?new Color(226,173,62):new Color(100,183,92),null);
+                rounded(g,x-18,y-61,36*patience/1000,4,3,patienceColor(patience,type),null);
             }
+            customerMarks(g,x,y,patience,type);
             return;
         }
         g.setColor(new Color(0,0,0,40));g.fillOval(x-16,y+19,32,7);
@@ -273,8 +320,9 @@ public final class Sprites {
         else {g.drawArc(x-5,y-26,11,8,0,180);text(g,"♯",x+10,y-42,14,RED);}
         if(patience>=0) {
             rounded(g,x-20,y-62,40,6,4,new Color(94,72,49),null);
-            rounded(g,x-18,y-61,36*patience/1000,4,3,patience<300?RED:patience<600?new Color(226,173,62):new Color(100,183,92),null);
+            rounded(g,x-18,y-61,36*patience/1000,4,3,patienceColor(patience,type),null);
         }
+        customerMarks(g,x,y,patience,type);
     }
     public static void bubble(Graphics2D g,String value,int x,int y) {
         g.setFont(font(14, Font.BOLD));int w=g.getFontMetrics().stringWidth(supportedText(value))+22;
@@ -291,6 +339,19 @@ public final class Sprites {
         menuFood(g,menu,bx+5,by+3,42,36);
     }
     public static void table(Graphics2D g,int x,int y,int number,StoreSnapshot.TableView table) {
+        table(g,x,y,number,table,CustomerType.NORMAL);
+    }
+
+    /** 바닥에 닿는 물체 아래 타원 그림자 (가장자리를 흐리게 보이도록 바깥부터 겹쳐 그림) */
+    public static void floorShadow(Graphics2D g,int cx,int cy,int w,int h) {
+        for(int i=0;i<4;i++){
+            int dw=w-i*w/8,dh=h-i*h/8;
+            g.setColor(new Color(60,30,10,22));g.fillOval(cx-dw/2,cy-dh/2,dw,dh);
+        }
+    }
+
+    public static void table(Graphics2D g,int x,int y,int number,StoreSnapshot.TableView table,CustomerType type) {
+        floorShadow(g,x,y+31,104,16);
         var tableArt=image("/sprites/table-pixel.png");
         var chairArt=image("/sprites/chair-pixel.png");
         if(tableArt.isPresent()&&chairArt.isPresent()){
@@ -299,7 +360,7 @@ public final class Sprites {
             pixels.drawImage(chairArt.get(),x-20,y-56,40,36,null);
             pixels.dispose();
             if(table.state()!=TableState.EMPTY&&table.state()!=TableState.DIRTY){
-                customer(g,x,y-35,table.patience(),table.appearance());
+                customer(g,x,y-35,table.patience(),table.appearance(),-1,type);
                 if(table.state()==TableState.WAITING_ORDER)bubble(g,"주문!",x+22,y-83);
                 if(table.state()==TableState.WAITING_FOOD&&table.menu()!=null)orderBubble(g,table.menu(),x,y);
                 if(table.state()==TableState.EATING)text(g,"냠냠",x+14,y-91,10,INK);
@@ -317,7 +378,7 @@ public final class Sprites {
         g.setColor(new Color(134,26,19));g.fillRect(x-9,y-38,3,16);g.fillRect(x+5,y-38,3,16);
         g.setColor(RED);g.fillOval(x-13,y-39,26,11);
         if(table.state()!=TableState.EMPTY&&table.state()!=TableState.DIRTY) {
-            customer(g,x,y-35,table.patience(),table.appearance());
+            customer(g,x,y-35,table.patience(),table.appearance(),-1,type);
             if(table.state()==TableState.WAITING_ORDER)bubble(g,"주문!",x+22,y-83);
             if(table.state()==TableState.WAITING_FOOD&&table.menu()!=null)orderBubble(g,table.menu(),x,y);
             if(table.state()==TableState.EATING)text(g,"냠냠",x+14,y-91,10,INK);
@@ -373,8 +434,8 @@ public final class Sprites {
         if(art.isPresent()){
             Graphics2D pixels=(Graphics2D)g.create();
             pixels.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            if(label.equals("폐기"))pixels.drawImage(art.get(),x-21,y-25,42,50,null);
-            else pixels.drawImage(art.get(),x-46,y-19,92,38,null);
+            if(label.equals("폐기")){floorShadow(pixels,x,y+24,40,10);pixels.drawImage(art.get(),x-21,y-25,42,50,null);}
+            else {floorShadow(pixels,x,y+17,92,12);pixels.drawImage(art.get(),x-46,y-19,92,38,null);}
             pixels.dispose();
             return;
         }
