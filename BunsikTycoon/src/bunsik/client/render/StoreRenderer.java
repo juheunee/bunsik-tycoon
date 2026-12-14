@@ -43,7 +43,7 @@ public final class StoreRenderer {
             var p=tablePositions.get(i);
             boolean walking = isWalking(moving, CustomerWalkAnimator.Destination.TABLE, i);
             var table = walking ? new StoreSnapshot.TableView(TableState.EMPTY, null, -1, 0, 0) : state.tables().get(i);
-            Sprites.table(g,p.x(),p.y(),i+1,table,type(info,CustomerWalkAnimator.Destination.TABLE,i),interior);
+            Sprites.table(g,p.x(),p.y(),table,type(info,CustomerWalkAnimator.Destination.TABLE,i),interior);
         }
         for(int i=0;i<state.queue().size();i++){
             boolean walking = isWalking(moving, CustomerWalkAnimator.Destination.QUEUE, i);

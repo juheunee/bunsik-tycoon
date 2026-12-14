@@ -393,7 +393,7 @@ public final class Store {
         served++;
         satisfactionSum += c.patienceAtServe * 100.0;
         satisfactionCount++;
-        toast(no + "번 테이블에 " + ordered.label + " 서빙 완료!");
+        toast(ordered.label + " 서빙 완료!");
         effect(EffectType.SERVE, no);
         if (combo >= 2) {
             effect(EffectType.COMBO, combo);

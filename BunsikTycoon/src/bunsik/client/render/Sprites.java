@@ -579,8 +579,8 @@ public final class Sprites {
         g.dispose();
     }
 
-    public static void table(Graphics2D g,int x,int y,int number,StoreSnapshot.TableView table) {
-        table(g,x,y,number,table,CustomerType.NORMAL,null);
+    public static void table(Graphics2D g,int x,int y,StoreSnapshot.TableView table) {
+        table(g,x,y,table,CustomerType.NORMAL,null);
     }
 
     /** 바닥에 닿는 물체 아래 타원 그림자 (가장자리를 흐리게 보이도록 바깥부터 겹쳐 그림) */
@@ -591,7 +591,7 @@ public final class Sprites {
         }
     }
 
-    static void table(Graphics2D g,int x,int y,int number,StoreSnapshot.TableView table,CustomerType type,DowntownInterior interior) {
+    static void table(Graphics2D g,int x,int y,StoreSnapshot.TableView table,CustomerType type,DowntownInterior interior) {
         floorShadow(g,x,y+31,104,16);
         var tableArt=image("/sprites/table-pixel.png");
         var chairArt=image("/sprites/chair-pixel.png");
@@ -615,7 +615,6 @@ public final class Sprites {
             pixels.dispose();
             if(table.state()==TableState.EATING)plate(g,table.menu(),x,y-3,38);
             if(table.state()==TableState.DIRTY){plate(g,null,x-10,y-3,38);text(g,"+"+table.gold(),x+6,y-14,12,new Color(146,93,20));}
-            g.setColor(RED);g.fillOval(x+39,y+3,18,18);center(g,""+number,x+48,y+16,11,Color.WHITE);
             return;
         }
         g.setColor(new Color(134,26,19));g.fillRect(x-9,y-38,3,16);g.fillRect(x+5,y-38,3,16);
@@ -631,7 +630,6 @@ public final class Sprites {
         g.fillOval(x-46,y-23,92,44);g.setColor(new Color(116,136,144));g.setStroke(new BasicStroke(2));g.drawOval(x-46,y-23,92,44);
         if(table.state()==TableState.EATING)plate(g,table.menu(),x,y-3,32);
         if(table.state()==TableState.DIRTY) {plate(g,null,x-10,y-3,32);text(g,"+"+table.gold(),x+6,y-14,12,new Color(146,93,20));g.setColor(YELLOW);g.fillOval(x+14,y-3,17,10);g.setColor(new Color(176,119,14));g.drawOval(x+14,y-3,17,10);}
-        g.setColor(RED);g.fillOval(x+32,y+4,16,16);center(g,""+number,x+40,y+16,11,Color.WHITE);
         g.setColor(new Color(134,26,19));g.fillRect(x-9,y+32,3,16);g.fillRect(x+5,y+32,3,16);
         g.setColor(RED);g.fillOval(x-13,y+29,26,11);
     }
