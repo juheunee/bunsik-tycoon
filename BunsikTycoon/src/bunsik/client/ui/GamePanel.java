@@ -24,8 +24,8 @@ public final class GamePanel extends JPanel {
     private record Floater(String text,Color color,int size,int x,int y,long startMs) { }
     private static final long FLOAT_MS=1100;
     private final List<Floater> floaters=new ArrayList<>();
-    // 2P 만족도 비교 막대의 현재 표시 비율 (목표 비율로 매 틱 조금씩 이동)
-    private double versusRatio=0.5;
+    // 2P 만족도 비교 막대의 현재 채움 비율 0~1 (실제 만족도로 매 틱 조금씩 이동)
+    private double myBar,otherBar;
     private final Set<String> pressed=new HashSet<>();
     private final Consumer<Message> sender;
     private final Timer timer;
@@ -215,7 +215,8 @@ public final class GamePanel extends JPanel {
         // 하트, 떠오르는 글자, 비교 막대가 계속 움직이므로 매 틱 다시 그림
         timer=new Timer(GameConfig.INPUT_TICK_MS,e->{
             tick();
-            versusRatio+=(versusTarget()-versusRatio)*0.15;
+            myBar+=(barTarget(state)-myBar)*0.15;
+            otherBar+=(barTarget(opponent)-otherBar)*0.15;
             floaters.removeIf(f->System.currentTimeMillis()-f.startMs()>FLOAT_MS);
             repaint();
         });
@@ -307,12 +308,9 @@ public final class GamePanel extends JPanel {
         repaint();
     }
 
-    // 떠난 손님이 없는 쪽(-1)은 50으로 보고 두 식당 만족도 비율 계산
-    private double versusTarget(){
-        if(!versus)return 0.5;
-        int mine=state.satisfaction()<0?50:state.satisfaction();
-        int other=opponent==null||opponent.satisfaction()<0?50:opponent.satisfaction();
-        return mine+other==0?0.5:mine/(double)(mine+other);
+    // 만족도 막대 목표 비율, 떠난 손님이 없어 만족도가 없으면(-1) 빈 막대
+    private static double barTarget(StoreSnapshot store){
+        return store==null||store.satisfaction()<0?0:store.satisfaction()/100.0;
     }
     public void names(String mine,String other){nickname=mine;otherName=other;repaint();}
     public void opponent(StoreSnapshot next){
@@ -344,7 +342,7 @@ public final class GamePanel extends JPanel {
     public void setBlocked(boolean value){blocked=value;pressed.clear();if(value){clearPending();choosingHand=null;}}
     public void resetSessionInput(){
         clearInput();clearPending();hideOpponent=false;
-        info=null;opponentInfo=null;floaters.clear();versusRatio=0.5;
+        info=null;opponentInfo=null;floaters.clear();myBar=0;otherBar=0;
         customers.reset();opponentCustomers.reset();refreshOpponentButton();
     }
     public void clearInput(){pressed.clear();spaceDown=false;hDown=false;}
@@ -387,12 +385,14 @@ public final class GamePanel extends JPanel {
         long nowMs = System.nanoTime() / 1_000_000L;
         // 내 식당에만 선 조리대 강조, 손 선택이나 입력 차단 중에는 없음
         var selected = blocked || choosingHand != null ? null : KitchenOverlay.selectedStation(state, (int) x, (int) y);
-        if (versus) drawVersusBar(g);
-        if (split) {
-            // 상대 식당 이름은 줄다리기 막대 오른쪽, 화면 오른쪽 끝에 맞춤
+        if (versus) {
+            drawVersusBar(g);
+            // 상대 식당 이름은 비교 막대 오른쪽, 화면 오른쪽 끝에 맞춤 (상대 식당을 숨겨도 막대 주인 구분용으로 표시)
             String otherStore=otherName+"의 식당";
             g.setFont(Sprites.font(14,Font.BOLD));
             Sprites.text(g,otherStore,1186-g.getFontMetrics().stringWidth(otherStore),82,14,Sprites.YELLOW);
+        }
+        if (split) {
             drawVersusStore(g,state,info,floaters,10,92,580,435,(int)x,(int)y,left,hint,selected,customers,nowMs);
             if (opponent == null) {
                 Sprites.center(g,"상대 식당 상태를 기다리는 중",900,400,18,UiKit.CREAM);
@@ -413,22 +413,28 @@ public final class GamePanel extends JPanel {
         if(countdown>0){g.setColor(new Color(0,0,0,145));g.fillRect(0,92,1200,578);Sprites.center(g,""+countdown,600,422,135,Sprites.RED);Sprites.center(g,""+countdown,600,416,125,Sprites.YELLOW);}
         g.dispose();
     }
-    /** 식당 이름 줄의 줄다리기 막대: 왼쪽 빨강은 내 만족도, 오른쪽 파랑은 상대 만족도 비율 */
+    /** 식당 이름 줄의 만족도 비교: 가운데 VS 양옆으로 각자 만족도만큼 바깥쪽으로 차는 막대(내 쪽 빨강, 상대 청록), 앞선 쪽 끝에 왕관 */
     private void drawVersusBar(Graphics2D g){
-        int bx=250,by=65,bw=700,bh=22;
-        int split=bx+(int)Math.round(bw*versusRatio);
-        g.setColor(new Color(64,90,170));g.fillRoundRect(bx,by,bw,bh,bh,bh);
-        Graphics2D mine=(Graphics2D)g.create();mine.clipRect(bx,by,split-bx,bh);
-        mine.setColor(Sprites.RED);mine.fillRoundRect(bx,by,bw,bh,bh,bh);mine.dispose();
-        g.setColor(new Color(40,22,12));g.setStroke(new BasicStroke(2));g.drawRoundRect(bx,by,bw,bh,bh,bh);
-        g.setColor(Sprites.YELLOW);g.fillPolygon(new int[]{split-6,split+6,split},new int[]{by-3,by-3,by+5},3);
-        g.fillRect(split-1,by,2,bh);
-        String my=state.satisfaction()<0?"-":state.satisfaction()+"%";
-        String other=opponent==null||opponent.satisfaction()<0?"-":opponent.satisfaction()+"%";
-        Sprites.text(g,nickname+" "+my,bx+12,by+16,12,Color.WHITE);
-        String right=other+" "+otherName;
+        int cx=600,by=67,bw=270,bh=18;
+        int mine=state.satisfaction(),other=opponent==null?-1:opponent.satisfaction();
+        satisfactionBar(g,cx-30-bw,by,bw,bh,myBar,mine,Sprites.RED,new Color(246,120,90),true);
+        satisfactionBar(g,cx+30,by,bw,bh,otherBar,other,new Color(70,150,176),new Color(140,205,220),false);
+        Sprites.rounded(g,cx-24,by-6,48,30,6,Sprites.INK,null);
+        Sprites.rounded(g,cx-22,by-4,44,26,5,Sprites.YELLOW,null);
+        Sprites.center(g,"VS",cx,by+15,15,Sprites.RED);
+        if(mine>=0&&other>=0&&mine!=other)
+            Sprites.pixelArt(g,Sprites.CROWN,mine>other?cx-30-bw-28:cx+30+bw+7,by-1,3,false);
+    }
+    /** 비교 막대 한쪽: 가운데(VS 쪽)에서 바깥으로 차고, 바깥 끝에 만족도 숫자 */
+    private static void satisfactionBar(Graphics2D g,int x,int y,int w,int h,double ratio,int value,Color fill,Color light,boolean left){
+        g.setColor(Sprites.INK);g.fillRect(x-3,y-3,w+6,h+6);
+        g.setColor(new Color(96,62,40));g.fillRect(x,y,w,h);
+        int fw=(int)Math.round(w*Math.max(0,Math.min(1,ratio))),fx=left?x+w-fw:x;
+        g.setColor(fill);g.fillRect(fx,y,fw,h);
+        g.setColor(light);g.fillRect(fx,y,fw,4);
+        String text=value<0?"-":value+"%";
         g.setFont(Sprites.font(12,Font.BOLD));
-        Sprites.text(g,right,bx+bw-12-g.getFontMetrics().stringWidth(right),by+16,12,Color.WHITE);
+        Sprites.text(g,text,left?x+6:x+w-6-g.getFontMetrics().stringWidth(text),y+14,12,UiKit.CREAM);
     }
     private void drawVersusStore(Graphics2D g,StoreSnapshot snapshot,StoreInfo storeInfo,List<Floater> floats,int bx,int by,int w,int h,
                                  int chefX,int chefY,boolean facingLeft,String hint,StoreLayout.CookStation selected,
