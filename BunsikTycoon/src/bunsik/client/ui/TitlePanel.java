@@ -10,6 +10,7 @@ public final class TitlePanel extends JPanel {
     public record Connection(String nickname,String host,int port,String mode) { }
     private final JTextField nickname=new JTextField(),host=new JTextField("127.0.0.1"),port=new JTextField("9999");
     private final JButton solo,versus,demo,help;
+    private JButton sound,records;
     private String status="";
     public TitlePanel(Consumer<Connection> onStart,Runnable preview) {this(onStart,preview,()->{});}
     public TitlePanel(Consumer<Connection> onStart,Runnable preview,Runnable onHelp) {
@@ -33,6 +34,11 @@ public final class TitlePanel extends JPanel {
             callback.accept(new Connection(name,host.getText().trim(),value,mode));
         } catch(IllegalArgumentException e) {status="닉네임 1~20자, 서버 IP와 포트(1~65535)를 확인하세요.";repaint();}
     }
+    /** 오른쪽 위 소리 설정, 기록 버튼 추가 (물음표 왼쪽) */
+    public void cornerButtons(Runnable onSound,Runnable onRecords) {
+        sound=UiKit.soundButton(onSound);records=UiKit.recordButton(onRecords);add(sound);add(records);
+    }
+    public String nickname() {return nickname.getText().trim();}
     public void status(String text) {
         solo.setEnabled(false);
         versus.setEnabled(false);
@@ -45,6 +51,7 @@ public final class TitlePanel extends JPanel {
         UiKit.bounds(this,solo,410,468,181,54);UiKit.bounds(this,versus,608,468,181,54);
         if (demo != null) UiKit.bounds(this,demo,500,536,200,34);
         UiKit.bounds(this,help,1138,18,42,42);
+        if (sound != null) {UiKit.bounds(this,sound,1044,18,42,42);UiKit.bounds(this,records,1091,18,42,42);}
     }
     @Override protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);Graphics2D g=UiKit.canvas(this,graphics);UiKit.backdrop(g);

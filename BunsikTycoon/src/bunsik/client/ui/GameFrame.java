@@ -1,6 +1,9 @@
 package bunsik.client.ui;
 
 import bunsik.client.NetworkClient;
+import bunsik.client.RecordBook;
+import bunsik.client.SoundPlayer;
+import bunsik.client.SoundPlayer.Sfx;
 import bunsik.common.*;
 import bunsik.common.Menu;
 import java.awt.*;
@@ -27,7 +30,9 @@ public final class GameFrame extends JFrame {
     private StoreInfo info;
     // 처음 B키를 누를 때 생성
     private ShopPanel shop;
-    private GameDialog activeDialog;
+    private JDialog activeDialog;
+    // 2P 영업 중 상대가 나가서 서버가 멈춘 경우 (경쟁에서는 상대 끊김일 때만 PAUSE가 옴), 기록의 상대 나감 표시용
+    private boolean opponentLeft;
     private TitlePanel.Connection connection;
     public GameFrame(boolean preview) {
         super("도전! 분식왕");
@@ -51,6 +56,13 @@ public final class GameFrame extends JFrame {
             readyTimeout.restart();
             network.send(new Message(MessageType.READY, ready));
         },()->showTitle("대기실에서 나왔습니다."),this::showHelp);
+        title.cornerButtons(this::showSound,()->{
+            if(phase!=Phase.IDLE)return;
+            if(title.nickname().isEmpty())title.reset("닉네임을 입력하면 그 사장님의 기록을 볼 수 있어요.");
+            else showRecords(title.nickname(),false);
+        });
+        lobby.cornerButtons(this::showSound,()->{if(connection!=null)showRecords(connection.nickname(),true);});
+        game.soundButton(this::showSound);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);setSize(1216,762);setMinimumSize(new Dimension(900,570));
         setLocationRelativeTo(null);setContentPane(title);
         if (preview) {
@@ -119,10 +131,26 @@ public final class GameFrame extends JFrame {
     }
 
     private void showHelp() {
-        if (activeDialog != null) return;
+        openDialog(GameDialog.help(this));
+    }
+
+    private void showSound() {
+        openDialog(new SoundDialog(this, this::repaint));
+    }
+
+    private void showRecords(String nickname, boolean versus) {
+        openDialog(new RecordsDialog(this, nickname, versus));
+    }
+
+    /** 안내창을 열고 닫힐 때까지 게임 입력 차단 (한 번에 하나만) */
+    private void openDialog(JDialog dialog) {
+        if (activeDialog != null) {
+            dialog.dispose();
+            return;
+        }
         boolean onGame = getContentPane() == game;
         if (onGame) game.setDialogOpen(true);
-        activeDialog = GameDialog.help(this);
+        activeDialog = dialog;
         updateInput();
         try {activeDialog.setVisible(true);}
         finally {
@@ -138,10 +166,11 @@ public final class GameFrame extends JFrame {
         boolean pauseForDialog = !preview && playerCount == 1 && phase == Phase.PLAYING && !paused;
         game.setDialogOpen(true);
         if (pauseForDialog) send(new Message(MessageType.PAUSE,true));
-        activeDialog = GameDialog.exit(this);
+        GameDialog exit = GameDialog.exit(this);
+        activeDialog = exit;
         updateInput();
         boolean leave;
-        try {activeDialog.setVisible(true);leave=activeDialog.exitSelected();}
+        try {exit.setVisible(true);leave=exit.exitSelected();}
         finally {
             activeDialog = null;
             game.setDialogOpen(false);
@@ -229,6 +258,7 @@ public final class GameFrame extends JFrame {
                     }
                     setPaused(false);
                     info = null;
+                    opponentLeft = false;
                     game.setMoveRate(1);
                     phase = Phase.COUNTDOWN;
                     setTitle("도전! 분식왕");
@@ -244,6 +274,7 @@ public final class GameFrame extends JFrame {
                     if (count < 0 || count > 3) throw new IllegalArgumentException("Invalid countdown");
                     if (countdownFinished) return;
                     countdownFinished = count == 0;
+                    if (count > 0) SoundPlayer.play(Sfx.COUNTDOWN);
                     game.countdown(count);
                     game.notice(countdownFinished && !hasState ? "서버 상태를 기다립니다." : "");
                     beginIfReady();
@@ -263,7 +294,10 @@ public final class GameFrame extends JFrame {
                 }
                 case COOK_DONE -> {
                     Menu menu = Menu.valueOf(m.get(0));
-                    if (phase == Phase.PLAYING) game.notice(menu.label + " 조리 완료! 조리대에서 집어 주세요.");
+                    if (phase == Phase.PLAYING) {
+                        game.notice(menu.label + " 조리 완료! 조리대에서 집어 주세요.");
+                        SoundPlayer.play(Sfx.COOK_DONE);
+                    }
                 }
                 case TOAST -> {
                     if (phase != Phase.PLAYING) return;
@@ -275,6 +309,10 @@ public final class GameFrame extends JFrame {
                     if (m.getInt(1) != playerCount) throw new IllegalArgumentException("Invalid result count");
                     startTimeout.stop();
                     result.showResult(m, slot);
+                    result.setNewRecord(saveRecord(m));
+                    int winner = m.getInt(0);
+                    if (winner == -2 || winner == slot) SoundPlayer.play(Sfx.WIN);
+                    else if (winner >= 0) SoundPlayer.play(Sfx.LOSE);
                     phase = Phase.RESULT;
                     updateInput();
                     result.setRetryEnabled(!isVersus());
@@ -290,22 +328,47 @@ public final class GameFrame extends JFrame {
                 case PAUSE -> {
                     if (phase != Phase.COUNTDOWN && phase != Phase.PLAYING && phase != Phase.ENDING) return;
                     setPaused(m.getBool(0));
+                    if (isVersus() && m.getBool(0)) opponentLeft = true;
                     updateInput();
                 }
                 case STORE_INFO -> {
                     if (phase != Phase.COUNTDOWN && phase != Phase.PLAYING && phase != Phase.ENDING) return;
                     var next = StoreInfo.fromMessage(m);
-                    if (next.slot() != slot) return;
+                    if (next.slot() != slot) {
+                        if (playerCount == 2) game.opponentInfo(next);
+                        return;
+                    }
                     info = next;
+                    game.setInfo(next);
                     // 서버가 인정한 이동 속도 단계를 내 화면의 이동에도 같은 배율로 반영
                     game.setMoveRate(UpgradeType.moveSpeedRate(next.moveLevel()));
                     refreshShop();
+                }
+                case EFFECT -> {
+                    if (phase != Phase.PLAYING) return;
+                    var effect = EffectType.valueOf(m.get(0));
+                    game.effect(effect, m.getInt(1));
+                    // 벌점 0(골드 없음)도 폐기 소리는 냄, EFFECT 이름과 효과음 이름이 같음
+                    SoundPlayer.play(Sfx.valueOf(effect.name()));
                 }
                 default -> { }
             }
         } catch (IllegalArgumentException e) {
             showTitle("서버 메시지 형식 오류: " + e.getMessage());
         }
+    }
+
+    /** GAME_OVER의 내 점수를 닉네임별 기록에 추가하고 신기록 여부 반환 */
+    private boolean saveRecord(Message m) {
+        if (connection == null) return false;
+        String[] mine = m.get(slot + 2).split(":", -1);
+        int winner = m.getInt(0);
+        boolean versus = playerCount == 2;
+        char outcome = !versus ? '-' : winner == -1 ? 'D' : winner == slot ? 'W' : 'L';
+        String opponent = versus ? m.get(3 - slot).split(":", -1)[0] : "";
+        return RecordBook.of(connection.nickname()).add(new RecordBook.Entry(System.currentTimeMillis(), versus,
+                Integer.parseInt(mine[1]), Integer.parseInt(mine[2]), Integer.parseInt(mine[3]), Integer.parseInt(mine[4]),
+                outcome, opponent, versus && opponentLeft));
     }
 
     private void beginIfReady() {
@@ -351,6 +414,7 @@ public final class GameFrame extends JFrame {
 
     private void show(JPanel panel){
         if (panel != game && activeDialog != null) activeDialog.dispose();
+        SoundPlayer.bgm(panel == game ? SoundPlayer.Bgm.GAME : panel == result ? null : SoundPlayer.Bgm.TITLE);
         setContentPane(panel);revalidate();repaint();
     }
     private void showGame(){show(game);game.requestFocusInWindow();}
@@ -392,6 +456,10 @@ public final class GameFrame extends JFrame {
         StoreSnapshot state=new StoreSnapshot(0,128000,214,7,6,84,238,253,false,Menu.TTEOKBOKKI,null,0,0,tables,
             java.util.List.of(new StoreSnapshot.CustomerView(900,5),new StoreSnapshot.CustomerView(250,16)));
         game.setState(state);showGame();game.countdown(0);updateInput();game.notice("화면 미리보기 · 상단 메뉴에서 조리 상태 선택");
+        // 미리보기 손님 유형과 콤보: 1번 테이블 VIP, 대기줄 첫 손님 느긋한 손님, 3콤보
+        var n=CustomerType.NORMAL;
+        game.setInfo(new StoreInfo(0,2,java.util.List.of(CustomerType.VIP,n,n,n),java.util.List.of(CustomerType.RELAXED,n),0,0,0,3));
+        if(screen.equals("2P 식당"))game.opponentInfo(new StoreInfo(1,2,java.util.List.of(n,n,CustomerType.VIP,n),java.util.List.of(n),0,0,0,0));
         if(screen.equals("카운트다운")){game.setState(StoreSnapshot.empty());game.countdown(3);game.setBlocked(true);}
         if(screen.equals("2P 식당"))game.opponent(new StoreSnapshot(1,128000,180,6,5,79,430,265,false,null,null,0,0,tables,java.util.List.of(new StoreSnapshot.CustomerView(450,3))));
         if(screen.equals("부엌")||screen.equals("조리 중")||screen.equals("요리 완료")){

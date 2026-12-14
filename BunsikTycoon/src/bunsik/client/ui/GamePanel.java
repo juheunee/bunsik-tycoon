@@ -7,13 +7,23 @@ import bunsik.client.render.Sprites;
 import bunsik.client.render.CustomerWalkAnimator;
 import java.awt.*;
 import java.awt.event.*;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.*;
 
 public final class GamePanel extends JPanel {
     private StoreSnapshot state=StoreSnapshot.empty(),opponent;
+    // 같은 틱의 STORE_INFO (손님 유형, 콤보), 받기 전에는 null
+    private StoreInfo info,opponentInfo;
+    // 식당 위에 떠올랐다 사라지는 글자 (골드, 벌점, 콤보), 식당 좌표 기준
+    private record Floater(String text,Color color,int size,int x,int y,long startMs) { }
+    private static final long FLOAT_MS=1100;
+    private final List<Floater> floaters=new ArrayList<>();
+    // 2P 만족도 비교 막대의 현재 표시 비율 (목표 비율로 매 틱 조금씩 이동)
+    private double versusRatio=0.5;
     private final Set<String> pressed=new HashSet<>();
     private final Consumer<Message> sender;
     private final Timer timer;
@@ -26,6 +36,7 @@ public final class GamePanel extends JPanel {
     private boolean paused;
     private double moveRate=1;
     private final JButton exit, opponentButton, chatToggle, help;
+    private JButton sound;
     private boolean dialogOpen;
     private ChatPanel chat;
     private boolean chatCollapsed;
@@ -193,10 +204,12 @@ public final class GamePanel extends JPanel {
         addMouseListener(new MouseAdapter(){@Override public void mousePressed(MouseEvent e){
             if(chat!=null&&chat.isEditing())chat.leaveGameInput();else requestFocusInWindow();
         }});
+        // 하트, 떠오르는 글자, 비교 막대가 계속 움직이므로 매 틱 다시 그림
         timer=new Timer(GameConfig.INPUT_TICK_MS,e->{
             tick();
-            long nowMs = System.nanoTime() / 1_000_000L;
-            if (customers.active(nowMs) || opponentCustomers.active(nowMs)) repaint();
+            versusRatio+=(versusTarget()-versusRatio)*0.15;
+            floaters.removeIf(f->System.currentTimeMillis()-f.startMs()>FLOAT_MS);
+            repaint();
         });
     }
     public void bind(String key,boolean release,Runnable action) {
@@ -207,6 +220,8 @@ public final class GamePanel extends JPanel {
             action.run();
         }});
     }
+    /** 물음표 왼쪽 소리 설정 버튼 추가 */
+    public void soundButton(Runnable onSound) {sound=UiKit.soundButton(onSound);add(sound);}
     public void setChatPanel(ChatPanel next) {
         if (chat == next) return;
         if (chat != null) remove(chat);
@@ -268,6 +283,33 @@ public final class GamePanel extends JPanel {
     private void clearPending(){pending=null;noticeBeforeState=false;}
     public void serverNotice(String text){if(pending!=null)noticeBeforeState=true;notice(text);}
     public StoreSnapshot state(){return state;}
+    public void setInfo(StoreInfo next){info=next;}
+    public void opponentInfo(StoreInfo next){opponentInfo=next;}
+
+    /** 서버 EFFECT 중 화면에 글자로 띄우는 것 (골드 획득, 폐기 벌점, 콤보), 요리사 머리 위에서 떠오름 */
+    public void effect(EffectType type,int value){
+        long now=System.currentTimeMillis();
+        int fx=(int)x,fy=(int)y;
+        switch(type){
+            case GOLD->floaters.add(new Floater("+"+value+"G",Sprites.YELLOW,18,fx,fy-62,now));
+            case PENALTY->{if(value>0)floaters.add(new Floater("-"+value+"G",new Color(235,64,52),18,fx,fy-62,now));}
+            case COMBO->{
+                int bonus=(int)Math.round(Math.min(GameConfig.COMBO_TIP_MAX,GameConfig.COMBO_TIP_STEP*(value-1))*100);
+                floaters.add(new Floater(value+" 콤보!",Sprites.YELLOW,20,fx,fy-82,now));
+                floaters.add(new Floater("팁 +"+bonus+"%",Color.WHITE,12,fx,fy-64,now));
+            }
+            default->{ }
+        }
+        repaint();
+    }
+
+    // 떠난 손님이 없는 쪽(-1)은 50으로 보고 두 식당 만족도 비율 계산
+    private double versusTarget(){
+        if(!versus)return 0.5;
+        int mine=state.satisfaction()<0?50:state.satisfaction();
+        int other=opponent==null||opponent.satisfaction()<0?50:opponent.satisfaction();
+        return mine+other==0?0.5:mine/(double)(mine+other);
+    }
     public void names(String mine,String other){nickname=mine;otherName=other;repaint();}
     public void opponent(StoreSnapshot next){
         if (next == null) opponentCustomers.reset();
@@ -298,13 +340,14 @@ public final class GamePanel extends JPanel {
     public void setBlocked(boolean value){blocked=value;pressed.clear();if(value){clearPending();choosingHand=null;}}
     public void resetSessionInput(){
         clearInput();clearPending();hideOpponent=false;
+        info=null;opponentInfo=null;floaters.clear();versusRatio=0.5;
         customers.reset();opponentCustomers.reset();refreshOpponentButton();
     }
     public void clearInput(){pressed.clear();spaceDown=false;hDown=false;}
     public void notice(String text){notice=text;repaint();}
     @Override public void doLayout(){
-        if (versus) {UiKit.bounds(this,exit,924,16,120,30);UiKit.bounds(this,help,688,16,36,30);}
-        else {UiKit.bounds(this,exit,1060,64,120,26);UiKit.bounds(this,help,1008,12,40,40);}
+        if (versus) {UiKit.bounds(this,exit,924,16,120,30);UiKit.bounds(this,help,688,16,36,30);if(sound!=null)UiKit.bounds(this,sound,646,16,36,30);}
+        else {UiKit.bounds(this,exit,1060,64,120,26);UiKit.bounds(this,help,1008,12,40,40);if(sound!=null)UiKit.bounds(this,sound,962,12,40,40);}
         UiKit.bounds(this,opponentButton,740,16,170,30);
         // 2P 식당 그림 아래 빈 공간에 배치 (접힌 채팅 바는 펼친 채팅창의 아래쪽과 같은 높이)
         if(chatCollapsed)UiKit.bounds(this,chatToggle,890,636,300,32);
@@ -323,6 +366,12 @@ public final class GamePanel extends JPanel {
         String[] values={""+state.gold(),""+state.servedCustomers(),""+state.sales(),state.satisfaction()<0?"-":state.satisfaction()+"%"};
         int[] widths={62,80,70,70};int pos=195;
         for(int i=0;i<4;i++){Sprites.rounded(g,pos,10,widths[i],44,7,UiKit.CREAM,null);Sprites.center(g,labels[i],pos+widths[i]/2,25,11,new Color(133,87,52));Sprites.center(g,values[i],pos+widths[i]/2,49,22,new Color(180,39,26));pos+=widths[i]+9;}
+        // 콤보 칸: 2콤보부터 표시, 끊기면(0) 사라짐
+        if(info!=null&&info.combo()>=2){
+            Sprites.rounded(g,516,10,76,44,7,new Color(255,236,160),new Color(214,160,20));
+            Sprites.center(g,"콤보",554,25,11,new Color(133,87,52));
+            Sprites.center(g,"x"+info.combo(),555,51,22,new Color(120,24,14));Sprites.center(g,"x"+info.combo(),554,49,22,Sprites.RED);
+        }
         Sprites.rounded(g,1058,9,128,44,7,new Color(57,26,12),null);Sprites.text(g,"남은 시간",1068,25,10,UiKit.CREAM);
         long seconds=(state.timeLeftMs()+999)/1000;Sprites.center(g,String.format("%d:%02d",seconds/60,seconds%60),1122,45,24,Sprites.YELLOW);
         g.setColor(new Color(63,38,22));g.fillRect(0,60,1200,32);
@@ -332,18 +381,18 @@ public final class GamePanel extends JPanel {
         String hint=choosingHand!=null?"← "+state.hands().get(0).label()+", → "+state.hands().get(1).label()
                 :pending!=null?"서버 응답 대기":target==null?"":target.hint();
         long nowMs = System.nanoTime() / 1_000_000L;
+        if (versus) drawVersusBar(g);
         if (split) {
-            Sprites.text(g,otherName+"의 식당",615,82,14,Sprites.YELLOW);
-            drawVersusStore(g,state,10,92,580,435,(int)x,(int)y,left,hint,customers,nowMs);
+            drawVersusStore(g,state,info,floaters,10,92,580,435,(int)x,(int)y,left,hint,customers,nowMs);
             if (opponent == null) {
                 Sprites.center(g,"상대 식당 상태를 기다리는 중",900,400,18,UiKit.CREAM);
             } else {
-                drawVersusStore(g,opponent,610,92,580,435,opponent.chefX(),opponent.chefY(),opponent.facingLeft(),"",opponentCustomers,nowMs);
+                drawVersusStore(g,opponent,opponentInfo,List.of(),610,92,580,435,opponent.chefX(),opponent.chefY(),opponent.facingLeft(),"",opponentCustomers,nowMs);
             }
             g.setColor(new Color(19,12,8));g.fillRect(598,92,4,578);
         } else if (versus) {
-            drawVersusStore(g,state,10,92,1180,578,(int)x,(int)y,left,hint,customers,nowMs);
-        } else drawStore(g,state,130,98,940,566,(int)x,(int)y,left,hint,customers,nowMs);
+            drawVersusStore(g,state,info,floaters,10,92,1180,578,(int)x,(int)y,left,hint,customers,nowMs);
+        } else drawStore(g,state,info,floaters,130,98,940,566,(int)x,(int)y,left,hint,customers,nowMs);
         // 서버 PAUSE 상태 표시 (서버 안내 문구는 정지 화면 위에 보이도록 먼저 그림)
         if(paused){g.setColor(new Color(0,0,0,120));g.fillRect(0,92,1200,578);Sprites.center(g,versus?"잠시 멈춤":"일시 정지 (P: 계속)",600,400,40,Color.WHITE);}
         if(!notice.isEmpty()){
@@ -354,7 +403,24 @@ public final class GamePanel extends JPanel {
         if(countdown>0){g.setColor(new Color(0,0,0,145));g.fillRect(0,92,1200,578);Sprites.center(g,""+countdown,600,422,135,Sprites.RED);Sprites.center(g,""+countdown,600,416,125,Sprites.YELLOW);}
         g.dispose();
     }
-    private void drawVersusStore(Graphics2D g,StoreSnapshot snapshot,int bx,int by,int w,int h,
+    /** 식당 이름 줄의 줄다리기 막대: 왼쪽 빨강은 내 만족도, 오른쪽 파랑은 상대 만족도 비율 */
+    private void drawVersusBar(Graphics2D g){
+        int bx=250,by=65,bw=700,bh=22;
+        int split=bx+(int)Math.round(bw*versusRatio);
+        g.setColor(new Color(64,90,170));g.fillRoundRect(bx,by,bw,bh,bh,bh);
+        Graphics2D mine=(Graphics2D)g.create();mine.clipRect(bx,by,split-bx,bh);
+        mine.setColor(Sprites.RED);mine.fillRoundRect(bx,by,bw,bh,bh,bh);mine.dispose();
+        g.setColor(new Color(40,22,12));g.setStroke(new BasicStroke(2));g.drawRoundRect(bx,by,bw,bh,bh,bh);
+        g.setColor(Sprites.YELLOW);g.fillPolygon(new int[]{split-6,split+6,split},new int[]{by-3,by-3,by+5},3);
+        g.fillRect(split-1,by,2,bh);
+        String my=state.satisfaction()<0?"-":state.satisfaction()+"%";
+        String other=opponent==null||opponent.satisfaction()<0?"-":opponent.satisfaction()+"%";
+        Sprites.text(g,nickname+" "+my,bx+12,by+16,12,Color.WHITE);
+        String right=other+" "+otherName;
+        g.setFont(Sprites.font(12,Font.BOLD));
+        Sprites.text(g,right,bx+bw-12-g.getFontMetrics().stringWidth(right),by+16,12,Color.WHITE);
+    }
+    private void drawVersusStore(Graphics2D g,StoreSnapshot snapshot,StoreInfo storeInfo,List<Floater> floats,int bx,int by,int w,int h,
                                  int chefX,int chefY,boolean facingLeft,String hint,
                                  CustomerWalkAnimator animator,long nowMs) {
         double canvasX = getWidth()/1200.0;
@@ -362,15 +428,24 @@ public final class GamePanel extends JPanel {
         double scale = Math.min(w*canvasX/StoreLayout.WIDTH,h*canvasY/StoreLayout.HEIGHT);
         double width = scale*StoreLayout.WIDTH/canvasX;
         double height = scale*StoreLayout.HEIGHT/canvasY;
-        drawStore(g,snapshot,bx+(w-width)/2,by+(h-height)/2,width,height,chefX,chefY,facingLeft,hint,animator,nowMs);
+        drawStore(g,snapshot,storeInfo,floats,bx+(w-width)/2,by+(h-height)/2,width,height,chefX,chefY,facingLeft,hint,animator,nowMs);
     }
-    private static void drawStore(Graphics2D g,StoreSnapshot state,double bx,double by,double w,double h,
+    private static void drawStore(Graphics2D g,StoreSnapshot state,StoreInfo info,List<Floater> floats,double bx,double by,double w,double h,
                                   int x,int y,boolean left,String hint,CustomerWalkAnimator animator,long nowMs){
         Graphics2D room=(Graphics2D)g.create();
         room.translate(bx,by);
         room.scale(w/StoreLayout.WIDTH,h/StoreLayout.HEIGHT);
         room.clipRect(0,0,StoreLayout.WIDTH,StoreLayout.HEIGHT);
-        StoreRenderer.paint(room,state,x,y,left,g2->KitchenOverlay.paint(g2,state),hint,animator,nowMs);
+        StoreRenderer.paint(room,state,x,y,left,g2->KitchenOverlay.paint(g2,state),hint,animator,nowMs,info);
+        long now=System.currentTimeMillis();
+        for(Floater f:floats){
+            double t=Math.min(1,(now-f.startMs())/(double)FLOAT_MS);
+            int alpha=(int)Math.round(255*(t<0.6?1:(1-t)/0.4));
+            int fy=f.y()-(int)Math.round(28*t);
+            Color shade=new Color(90,40,10,alpha),color=new Color(f.color().getRed(),f.color().getGreen(),f.color().getBlue(),alpha);
+            for(int[] d:new int[][]{{-1,0},{1,0},{0,-1},{0,1},{1,1}})Sprites.center(room,f.text(),f.x()+d[0],fy+d[1],f.size(),shade);
+            Sprites.center(room,f.text(),f.x(),fy,f.size(),color);
+        }
         room.dispose();
     }
 }

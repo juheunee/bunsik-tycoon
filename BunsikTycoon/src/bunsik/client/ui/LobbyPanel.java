@@ -13,6 +13,7 @@ public final class LobbyPanel extends JPanel {
     private int myId = -1;
     private Boolean requestedReady;
     private final JButton readyButton,exit,help;
+    private JButton sound,records;
     private ChatPanel chat;
     public LobbyPanel(Consumer<Boolean> onReady,Runnable leave){this(onReady,leave,()->{});}
     public LobbyPanel(Consumer<Boolean> onReady,Runnable leave,Runnable onHelp){
@@ -25,6 +26,10 @@ public final class LobbyPanel extends JPanel {
         exit=UiKit.button("나가기",new Color(122,83,56),leave);add(readyButton);add(exit);
         help=UiKit.helpButton(onHelp);add(help);
         refresh();
+    }
+    /** 오른쪽 위 소리 설정, 기록 버튼 추가 (물음표 왼쪽) */
+    public void cornerButtons(Runnable onSound,Runnable onRecords) {
+        sound=UiKit.soundButton(onSound);records=UiKit.recordButton(onRecords);add(sound);add(records);
     }
     public void update(Message m,int id){
         var list=new java.util.ArrayList<Player>();
@@ -72,7 +77,7 @@ public final class LobbyPanel extends JPanel {
         readyButton.setEnabled(local != null && requestedReady == null && !allReady());
         repaint();
     }
-    @Override public void doLayout(){UiKit.bounds(this,readyButton,410,480,220,56);UiKit.bounds(this,exit,646,480,144,56);UiKit.bounds(this,help,1138,18,42,42);if(chat!=null)UiKit.bounds(this,chat,36,465,350,190);}
+    @Override public void doLayout(){UiKit.bounds(this,readyButton,410,480,220,56);UiKit.bounds(this,exit,646,480,144,56);UiKit.bounds(this,help,1138,18,42,42);if(sound!=null){UiKit.bounds(this,sound,1044,18,42,42);UiKit.bounds(this,records,1091,18,42,42);}if(chat!=null)UiKit.bounds(this,chat,36,465,350,190);}
     @Override protected void paintComponent(Graphics graphics){
         super.paintComponent(graphics);Graphics2D g=UiKit.canvas(this,graphics);UiKit.backdrop(g);
         Sprites.center(g,"경쟁 모드 대기실",600,132,38,Sprites.RED);

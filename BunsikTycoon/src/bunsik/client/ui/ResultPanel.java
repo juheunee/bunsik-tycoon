@@ -1,5 +1,6 @@
 package bunsik.client.ui;
 
+import bunsik.client.RecordBook;
 import bunsik.client.render.Sprites;
 import bunsik.common.Message;
 import bunsik.common.MessageType;
@@ -12,6 +13,8 @@ public final class ResultPanel extends JPanel {
     private List<Score> scores=List.of();
     private int winner=-2;
     private int localSlot;
+    // 내 기록이 같은 모드의 개인 최고 기록을 넘었는지 (내 만족도 아래 신기록 표시)
+    private boolean newRecord;
     private final JButton retry,home;
     public ResultPanel(Runnable onRetry,Runnable onHome){
         setLayout(null);retry=UiKit.button("다시 하기",Sprites.RED,onRetry);home=UiKit.button("처음 화면으로",new Color(122,83,56),onHome);add(retry);add(home);
@@ -27,8 +30,9 @@ public final class ResultPanel extends JPanel {
             if(satisfaction < -1||satisfaction>100||sales<0||gold<0||customers<0)throw new IllegalArgumentException("Invalid score values");
             list.add(new Score(fields[0],satisfaction,sales,gold,customers));
         }
-        scores=List.copyOf(list);winner=win;localSlot=slot;retry.setText(count==1?"다시 하기":"대기실로");repaint();
+        scores=List.copyOf(list);winner=win;localSlot=slot;newRecord=false;retry.setText(count==1?"다시 하기":"대기실로");repaint();
     }
+    public void setNewRecord(boolean value){newRecord=value;repaint();}
     public void setRetryEnabled(boolean enabled) {
         retry.setEnabled(enabled);
         repaint();
@@ -56,6 +60,13 @@ public final class ResultPanel extends JPanel {
             String nickname = scores.size() == 2 && row == localSlot ? score.nickname()+" (나)" : score.nickname();
             String[] cells={nickname,score.satisfaction()<0?"-":score.satisfaction()+"%",""+score.sales(),""+score.gold(),""+score.customers()};
             for(int i=0;i<cells.length;i++)Sprites.center(g,cells[i],xs[i],299+row*64,20,i==1?new Color(181,39,26):UiKit.INK);
+            // 이름 칸 왼쪽 위 별점 (만족도 기준 0~3개, 두 줄 모두 같은 자리), 빈 별은 회색
+            int stars=RecordBook.stars(score.satisfaction());
+            for(int i=0;i<3;i++)Sprites.pixelArt(g,Sprites.STAR,326+i*19,266+row*64-i*4,2,i>=stars);
+            if(newRecord&&row==localSlot){
+                Sprites.rounded(g,522,302+row*64,80,18,6,Sprites.RED,new Color(120,24,14));
+                Sprites.center(g,"신기록!",562,315+row*64,12,Color.WHITE);
+            }
         }
         if (scores.size() == 2) {
             String status = retry.isEnabled() ? "승리 기준: 만족도 → 판매 수" : "서버가 대기실을 준비하는 중";
