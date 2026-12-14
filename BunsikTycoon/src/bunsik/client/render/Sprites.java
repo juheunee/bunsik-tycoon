@@ -197,7 +197,8 @@ public final class Sprites {
             if(!rightHand.empty())plate(source,rightHand.menu(),x+28,y+14,30);
             return;
         }
-        Graphics2D g=(Graphics2D)source.create();g.translate(x,y);g.scale(.78,.78);
+        // 대체 그림도 PNG와 같은 발바닥 y+43에 맞춘다.
+        Graphics2D g=(Graphics2D)source.create();g.translate(x,y+StoreLayout.CHEF_FOOT_OFFSET_Y-21);g.scale(.78,.78);
         g.setColor(new Color(0,0,0,45));g.fillOval(-23,22,46,10);
         g.setColor(new Color(55,42,35));g.fillRoundRect(-15,9,10,18,5,5);g.fillRoundRect(6,9,10,18,5,5);
         rounded(g,-25,-27,50,42,20,Color.WHITE,null);
@@ -344,26 +345,28 @@ public final class Sprites {
         rounded(g,492,91,141,380,8,new Color(182,207,218),new Color(91,123,137));
     }
 
-    public static void cookStation(Graphics2D g, Menu menu, int x, int y, Long remainingMs) {
-        int top=y-22;
-        rounded(g,497,top,134,44,5,new Color(255,247,227),new Color(91,123,137));
-        menuFood(g,menu,502,top+2,66,39);
+    public static void cookStation(Graphics2D g, StoreLayout.CookStation station, Long remainingMs) {
+        Menu menu=station.menu();
+        var bounds=station.bounds();
+        int left=bounds.x(),top=bounds.y();
+        rounded(g,left,top,bounds.width(),bounds.height(),5,new Color(255,247,227),new Color(91,123,137));
+        menuFood(g,menu,left+5,top+2,66,39);
         if(remainingMs==null){
-            rounded(g,579,top+11,43,22,4,new Color(104,117,122),null);
-            center(g,"대기",600,top+27,10,Color.WHITE);
+            rounded(g,left+82,top+11,43,22,4,new Color(104,117,122),null);
+            center(g,"대기",left+103,top+27,10,Color.WHITE);
         }else if(remainingMs==0){
             // 조리 완료: 메뉴판, 버튼과 같은 빨간 "완료!" 배지와 작은 반짝임
-            rounded(g,576,top+11,48,22,6,new Color(168,41,27),null);
-            rounded(g,577,top+10,46,21,6,RED,new Color(120,24,14));
-            center(g,"완료!",600,top+26,11,YELLOW);
-            g.setColor(YELLOW);g.fillRect(621,top+5,2,6);g.fillRect(619,top+7,6,2);
-            g.setColor(Color.WHITE);g.fillRect(577,top+33,2,4);g.fillRect(576,top+34,4,2);
+            rounded(g,left+79,top+11,48,22,6,new Color(168,41,27),null);
+            rounded(g,left+80,top+10,46,21,6,RED,new Color(120,24,14));
+            center(g,"완료!",left+103,top+26,11,YELLOW);
+            g.setColor(YELLOW);g.fillRect(left+124,top+5,2,6);g.fillRect(left+122,top+7,6,2);
+            g.setColor(Color.WHITE);g.fillRect(left+80,top+33,2,4);g.fillRect(left+79,top+34,4,2);
         }else{
-            g.setColor(new Color(75,94,105));g.setStroke(new BasicStroke(2));g.drawOval(589,top+6,16,16);
-            g.drawLine(597,top+9,597,top+14);g.drawLine(597,top+14,602,top+16);
-            rounded(g,576,top+30,48,8,5,new Color(86,102,110),null);
+            g.setColor(new Color(75,94,105));g.setStroke(new BasicStroke(2));g.drawOval(left+92,top+6,16,16);
+            g.drawLine(left+100,top+9,left+100,top+14);g.drawLine(left+100,top+14,left+105,top+16);
+            rounded(g,left+79,top+30,48,8,5,new Color(86,102,110),null);
             int width=(int)(45*Math.max(0,1.0-remainingMs/(double)menu.cookTimeMs));
-            rounded(g,578,top+32,width,4,3,YELLOW,null);
+            rounded(g,left+81,top+32,width,4,3,YELLOW,null);
         }
     }
 

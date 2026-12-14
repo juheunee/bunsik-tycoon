@@ -25,22 +25,31 @@ public final class GameContractTest {
         }
         check(StoreLayout.clampX(-100) == StoreLayout.PLAYER_RADIUS);
         check(StoreLayout.clampY(10000) < StoreLayout.HEIGHT);
-        // 조리대 판정: 중심에서 위아래 18px 미만만 해당 메뉴, 두 메뉴 사이는 어느 메뉴도 아님
-        int x = StoreLayout.COOK_STATIONS.getFirst().position().x();
-        int twigim = StoreLayout.COOK_STATIONS.get(3).position().y();
-        int eomuk = StoreLayout.COOK_STATIONS.get(4).position().y();
-        check(StoreLayout.nearestStation(x, eomuk).menu() == Menu.EOMUK);
-        check(StoreLayout.nearestStation(x, eomuk - 17).menu() == Menu.EOMUK);
-        check(StoreLayout.nearestStation(x, (twigim + eomuk) / 2) == null);
-        check(StoreLayout.nearestStation(x, twigim + 17).menu() == Menu.TWIGIM);
-        check(StoreLayout.nearestStation(x + 30, twigim) == null);
-        // 설거지통에서 위로 12px 이상 가면 설거지통이 아니고, 쓰레기통은 그보다 12px 더 올라가야 인식
+        // 다섯 메뉴마다 발바닥 판정 영역이 따로 있고 조리대 사이에는 빈 구간이 남는다.
+        var stations = StoreLayout.COOK_STATIONS;
+        for (int i = 0; i < stations.size(); i++) {
+            var station = stations.get(i);
+            var feet = station.footBounds();
+            int offset = StoreLayout.CHEF_FOOT_OFFSET_Y;
+            check(StoreLayout.nearestStation(feet.x(), feet.y() - offset) == station);
+            check(StoreLayout.nearestStation(feet.x() + feet.width() - 1,
+                    feet.y() + feet.height() - 1 - offset) == station);
+            check(StoreLayout.nearestStation(feet.x() - 1, station.position().y()) == null);
+            check(StoreLayout.nearestStation(feet.x() + feet.width(), station.position().y()) == null);
+            if (i + 1 < stations.size()) {
+                int gapY = feet.y() + feet.height() - offset;
+                check(StoreLayout.nearestStation(station.position().x(), gapY) == null);
+            }
+        }
+        // 싱크대에 발을 두면 몸통이 화면 밖으로 내려가지 않아도 상호작용한다.
         var bin = StoreLayout.DISH_BIN;
         var trash = StoreLayout.DISCARD;
-        check(StoreLayout.nearKitchenTarget(bin, bin.x(), bin.y() - 11));
-        check(!StoreLayout.nearKitchenTarget(bin, bin.x(), bin.y() - 12));
-        check(!StoreLayout.nearKitchenTarget(trash, trash.x(), (bin.y() + trash.y()) / 2));
-        check(StoreLayout.nearKitchenTarget(trash, trash.x(), trash.y() + 11));
+        var binBody = StoreLayout.DISH_BIN_INTERACT;
+        check(StoreLayout.nearKitchenTarget(bin, binBody.x(), binBody.y()));
+        check(binBody.y() + StoreLayout.CHEF_FOOT_OFFSET_Y < StoreLayout.HEIGHT);
+        check(!StoreLayout.nearKitchenTarget(bin, bin.x(), bin.y()));
+        check(StoreLayout.nearKitchenTarget(trash, trash.x(), trash.y()));
+        check(!StoreLayout.nearKitchenTarget(trash, trash.x(), binBody.y()));
         System.out.println("GameContractTest: PASS");
     }
     private static void check(boolean value) { if (!value) throw new AssertionError(); }
