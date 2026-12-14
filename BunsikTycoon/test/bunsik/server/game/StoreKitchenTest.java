@@ -11,11 +11,28 @@ import java.util.List;
 
 public final class StoreKitchenTest {
     public static void main(String[] args) {
+        testPickupAcrossEachStation();
         testCookingAndServing();
         testDiscardAtMovedTarget();
         testMixedHandsAtDishBin();
         testServeHandChoice();
         System.out.println("StoreKitchenTest: PASS");
+    }
+
+    private static void testPickupAcrossEachStation() {
+        for (var station : StoreLayout.COOK_STATIONS) {
+            Store store = new Store(42);
+            store.begin(0);
+            var bounds = station.bounds();
+            store.handle(new Message(MessageType.MOVE, bounds.x(), station.position().y(), false), 0);
+            store.handle(new Message(MessageType.COOK, station.menu()), 0);
+            long readyAt = station.menu().cookTimeMs;
+            store.update(readyAt);
+            store.handle(new Message(MessageType.INTERACT, bounds.x() + bounds.width() - 1,
+                    bounds.y() + bounds.height() - 1), readyAt);
+            check(store.snapshot(0, readyAt).hands().getFirst().menu() == station.menu(),
+                    station.menu() + " pickup works at the visible edge");
+        }
     }
 
     private static void testCookingAndServing() {
@@ -66,7 +83,7 @@ public final class StoreKitchenTest {
         store.update(now);
         interact(store, station(first), now);
         check(store.snapshot(0, now).stations().get(first) == 0, "full hands leave ready food on the station");
-        interact(store, StoreLayout.DISH_BIN, now);
+        interact(store, StoreLayout.DISH_BIN_INTERACT, now);
         check(store.snapshot(0, now).hands().equals(List.of(Hand.EMPTY, Hand.EMPTY)), "dish bin empties both hands");
     }
 
@@ -89,10 +106,10 @@ public final class StoreKitchenTest {
         store.update(now);
         interact(store, StoreLayout.TABLES.getFirst(), now);
         check(store.snapshot(0, now).hands().equals(List.of(Hand.DISH, new Hand(extra, false))), "mixed carry");
-        interact(store, new StoreLayout.Position(600, 429), now);
+        interact(store, new StoreLayout.Position(610, 429), now);
         check(store.snapshot(0, now).hands().equals(List.of(Hand.DISH, new Hand(extra, false))),
                 "position outside both bin targets is not interactive");
-        interact(store, StoreLayout.DISH_BIN, now);
+        interact(store, StoreLayout.DISH_BIN_INTERACT, now);
         check(store.snapshot(0, now).hands().equals(List.of(Hand.EMPTY, new Hand(extra, false))),
                 "dish bin leaves food in the same hand");
     }

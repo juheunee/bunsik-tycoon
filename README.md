@@ -590,6 +590,10 @@ STORE_INFO | 슬롯 | 단계(1~3) | 테이블별 VIP(0/1 쉼표) | 대기줄 VIP
 
 ### 9-2. 앞으로 할 일
 
+- [x] **식당·셰프·손님·음식 도트 통일 (주흔 jh)** — [플레이 화면과 이동 비교 및 실행 방법](docs/downtown-interior-preview/)
+
+- [x] **1P 식당 도트 시안 (주흔 jh)** — [무료판 배경과 기존 화면 비교](docs/downtown-interior-preview/)
+
 - [x] **게임 화면 문구 정리 (주흔 jh)**: 반복 주문 알림을 화면에서 숨기고 실제 닉네임의 식당 제목과 1P·2P 키 도움말을 정리. 상단 손 정보와 2P 상대 통계 문구를 제거하고 2P 식당 그림을 제목 바 바로 아래에 배치. Swing 화면 캡처와 자동 검증 완료.
 
 - [x] **v2 게임 화면 배치 (주흔 jh)**: 동일 STATE·1200×700 `GamePanel` 렌더링을 v2와 비교해 테이블 위치, 셰프 크기, 조리 패널과 실제 상호작용 좌표를 조정. 비교 결과는 `docs/screenshots/v2-comparison.md`에 기록.
@@ -615,6 +619,7 @@ STORE_INFO | 슬롯 | 단계(1~3) | 테이블별 VIP(0/1 쉼표) | 대기줄 VIP
 - [x] **골드 상점·아이템 (차민 cm)**: 이동 속도, 요리 속도, 테이블 추가(최대 6개). `B`키 상점 창, 구매 검증과 골드 차감은 서버
 
 **그래픽·편의**
+- [x] **조리대별 픽업 판정 범위 (주흔 jh)**: 각 메뉴 조리대의 발바닥 판정 영역과 폐기·싱크대 위치를 조정하고, 다섯 메뉴 가장자리 픽업과 화면 안쪽 싱크대 상호작용을 자동 검증
 - [x] **#44 픽셀 식당 그림과 메뉴판 확대 (주흔 jh)**: v2 시안을 열어 대조한 뒤 개별 요리사·테이블·의자·표정별 손님 이미지를 제작하고 메뉴판·조리대 음식 그림을 확대. 1P·2P Swing 실행 화면 캡처와 리소스 누락 대체 그림 검증 완료. 시안과 실행 화면 비교는 [이 이미지](docs/screenshots/issue-44-reference-vs-running.png)에 기록
 - [x] **게임 화면 도움말·나가기 확인 (#43, 주흔 jh)**: 화면 안내를 간소화하고 시작·대기실·게임 도움말과 ESC 확인창을 추가. 1P 확인 중에는 서버 PAUSE를 요청하고 2P 영업 시간은 계속 진행하도록 구현. Java 21 자동 검증 완료, 두 노트북 수동 확인 대기
 - [x] **픽셀 음식·폰트 적용 (주흔 jh)**: `docs/food-layout-preview/`를 시각 기준으로 독립 음식 PNG 5종을 새로 생성하고 메뉴판·조리대·말풍선·테이블·손·시작 화면에 연결. DOS명조와 음식 PNG를 실행 리소스·JAR에서 로드하고 단일 PC 화면을 확인함. PNG는 이번 작업에서 생성한 시안이며 별도 최종 승인본으로 표시하지 않음
@@ -657,6 +662,8 @@ STORE_INFO | 슬롯 | 단계(1~3) | 테이블별 VIP(0/1 쉼표) | 대기줄 VIP
 
 | 자료 | 출처 | 사용 위치 |
 |---|---|---|
+| 기본 식당 도트 | 프로젝트 직접 제작, 기존 음식 5종을 실행 중 축소해 재사용 | [캐릭터·가구·음식 변경 내역](docs/downtown-interior-preview/) |
+| Downtown Eats & Nights FREE v1.0 | [dotplays · itch.io](https://dotplays.itch.io/downtown-eats-and-nights-16x16-top-down-interior-tileset) · 게임 내 수정 및 상업 이용 허용, 에셋 자체 재배포 금지 | [1P 식당 시안](docs/downtown-interior-preview/) 전용 로컬 ZIP |
 | DOSMyungjo.ttf | [Damheo Lee의 hurss/fonts](https://github.com/hurss/fonts), MIT 라이선스·저작자 고지 포함 | `docs/food-layout-preview/fonts/` 원본, `BunsikTycoon/resources/fonts/` 실행 리소스 |
 | 음식 PNG 5종 | OpenAI 이미지 생성 도구로 이 프로젝트를 위해 개별 생성. `docs/food-layout-preview/preview.png`는 스타일 참고만 하고 잘라 쓰지 않음 | `BunsikTycoon/resources/food/`의 떡볶이·김밥·순대·튀김·어묵 |
 | 요리사·테이블·의자·표정별 손님·손님 다리 PNG | `food-pixel-dosmyungjo-kitchen-v2.png`의 색·시점·픽셀 윤곽을 참고하여 프로젝트 작업 중 Java2D 픽셀 도형으로 개별 제작. 합성 시안을 자르지 않음 | `BunsikTycoon/resources/sprites/`의 `chef-pixel.png`, `table-pixel.png`, `chair-pixel.png`, `customer-*.png` |

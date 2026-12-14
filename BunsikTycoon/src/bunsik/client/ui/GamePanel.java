@@ -3,6 +3,8 @@ package bunsik.client.ui;
 import bunsik.common.*;
 import bunsik.common.Menu;
 import bunsik.client.render.StoreRenderer;
+import bunsik.client.render.DowntownInterior;
+import bunsik.client.render.ChefWalk;
 import bunsik.client.render.Sprites;
 import bunsik.client.render.CustomerWalkAnimator;
 import java.awt.*;
@@ -27,6 +29,7 @@ public final class GamePanel extends JPanel {
     private final Set<String> pressed=new HashSet<>();
     private final Consumer<Message> sender;
     private final Timer timer;
+    private final ChefWalk myWalk = new ChefWalk(), otherWalk = new ChefWalk();
     private final CustomerWalkAnimator customers = new CustomerWalkAnimator();
     private final CustomerWalkAnimator opponentCustomers = new CustomerWalkAnimator();
     private double x=state.chefX(),y=state.chefY();
@@ -387,18 +390,24 @@ public final class GamePanel extends JPanel {
         String hint=choosingHand!=null?"← "+state.hands().get(0).label()+", → "+state.hands().get(1).label()
                 :pendingTooLong()?"서버 응답 대기":target==null?"":target.hint();
         long nowMs = System.nanoTime() / 1_000_000L;
+        // 내 식당에만 선 조리대 강조, 손 선택이나 입력 차단 중에는 없음
+        var selected = blocked || choosingHand != null ? null : KitchenOverlay.selectedStation(state, (int) x, (int) y);
         if (versus) drawVersusBar(g);
         if (split) {
-            drawVersusStore(g,state,info,floaters,10,92,580,435,(int)x,(int)y,left,hint,customers,nowMs);
+            // 상대 식당 이름은 줄다리기 막대 오른쪽, 화면 오른쪽 끝에 맞춤
+            String otherStore=otherName+"의 식당";
+            g.setFont(Sprites.font(14,Font.BOLD));
+            Sprites.text(g,otherStore,1186-g.getFontMetrics().stringWidth(otherStore),82,14,Sprites.YELLOW);
+            drawVersusStore(g,state,info,floaters,10,92,580,435,(int)x,(int)y,left,hint,selected,customers,nowMs);
             if (opponent == null) {
                 Sprites.center(g,"상대 식당 상태를 기다리는 중",900,400,18,UiKit.CREAM);
             } else {
-                drawVersusStore(g,opponent,opponentInfo,List.of(),610,92,580,435,opponent.chefX(),opponent.chefY(),opponent.facingLeft(),"",opponentCustomers,nowMs);
+                drawVersusStore(g,opponent,opponentInfo,List.of(),610,92,580,435,opponent.chefX(),opponent.chefY(),opponent.facingLeft(),"",null,opponentCustomers,nowMs);
             }
             g.setColor(new Color(19,12,8));g.fillRect(598,92,4,578);
         } else if (versus) {
-            drawVersusStore(g,state,info,floaters,10,92,1180,578,(int)x,(int)y,left,hint,customers,nowMs);
-        } else drawStore(g,state,info,floaters,130,98,940,566,(int)x,(int)y,left,hint,customers,nowMs);
+            drawVersusStore(g,state,info,floaters,10,92,1180,578,(int)x,(int)y,left,hint,selected,customers,nowMs);
+        } else drawStore(g,state,info,floaters,130,98,940,566,(int)x,(int)y,left,hint,selected,customers,nowMs);
         // 서버 PAUSE 상태 표시 (서버 안내 문구는 정지 화면 위에 보이도록 먼저 그림)
         if(paused){g.setColor(new Color(0,0,0,120));g.fillRect(0,92,1200,578);Sprites.center(g,versus?"잠시 멈춤":"일시 정지 (P: 계속)",600,400,40,Color.WHITE);}
         if(!notice.isEmpty()){
@@ -427,22 +436,26 @@ public final class GamePanel extends JPanel {
         Sprites.text(g,right,bx+bw-12-g.getFontMetrics().stringWidth(right),by+16,12,Color.WHITE);
     }
     private void drawVersusStore(Graphics2D g,StoreSnapshot snapshot,StoreInfo storeInfo,List<Floater> floats,int bx,int by,int w,int h,
-                                 int chefX,int chefY,boolean facingLeft,String hint,
+                                 int chefX,int chefY,boolean facingLeft,String hint,StoreLayout.CookStation selected,
                                  CustomerWalkAnimator animator,long nowMs) {
         double canvasX = getWidth()/1200.0;
         double canvasY = getHeight()/700.0;
         double scale = Math.min(w*canvasX/StoreLayout.WIDTH,h*canvasY/StoreLayout.HEIGHT);
         double width = scale*StoreLayout.WIDTH/canvasX;
         double height = scale*StoreLayout.HEIGHT/canvasY;
-        drawStore(g,snapshot,storeInfo,floats,bx+(w-width)/2,by+(h-height)/2,width,height,chefX,chefY,facingLeft,hint,animator,nowMs);
+        drawStore(g,snapshot,storeInfo,floats,bx+(w-width)/2,by+(h-height)/2,width,height,chefX,chefY,facingLeft,hint,selected,animator,nowMs);
     }
-    private static void drawStore(Graphics2D g,StoreSnapshot state,StoreInfo info,List<Floater> floats,double bx,double by,double w,double h,
-                                  int x,int y,boolean left,String hint,CustomerWalkAnimator animator,long nowMs){
+    private void drawStore(Graphics2D g,StoreSnapshot state,StoreInfo info,List<Floater> floats,double bx,double by,double w,double h,
+                                  int x,int y,boolean left,String hint,StoreLayout.CookStation selected,
+                                  CustomerWalkAnimator animator,long nowMs){
         Graphics2D room=(Graphics2D)g.create();
         room.translate(bx,by);
         room.scale(w/StoreLayout.WIDTH,h/StoreLayout.HEIGHT);
         room.clipRect(0,0,StoreLayout.WIDTH,StoreLayout.HEIGHT);
-        StoreRenderer.paint(room,state,x,y,left,g2->KitchenOverlay.paint(g2,state),hint,animator,nowMs,info);
+        var interior = versus ? null : DowntownInterior.PREVIEW;
+        ChefWalk walk = animator == opponentCustomers ? otherWalk : myWalk;
+        walk.observe(x,y,nowMs);
+        StoreRenderer.paint(room,state,x,y,left,g2->KitchenOverlay.paint(g2,state,interior,selected),hint,animator,nowMs,interior,walk,info);
         long now=System.currentTimeMillis();
         for(Floater f:floats){
             double t=Math.min(1,(now-f.startMs())/(double)FLOAT_MS);
