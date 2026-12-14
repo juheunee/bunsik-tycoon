@@ -10,6 +10,69 @@ import javax.swing.*;
 /** 게임 화면과 같은 색과 글꼴을 쓰는 입력 차단 안내창. */
 final class GameDialog extends JDialog {
     private boolean exitSelected;
+    // 도움말 탭: false 조작, true 손님과 점수
+    private boolean rulesTab;
+    private static final Color SUB=new Color(133,87,52), ROW=new Color(250,240,220);
+
+    // 조작 탭: 키(| 로 여러 개) → 동작
+    private static final String[][] CONTROLS={{"방향키|WASD","이동"},{"SPACE","주문 받기, 집기, 서빙, 치우기"},{"B","골드 상점"},
+            {"P","일시정지 (1P)"},{"H","상대 식당 보기 (2P)"},{"Enter","채팅 (2P)"},{"ESC","나가기"}};
+
+    // 손님과 점수 탭: 그림, 이름, 설명 (수치는 설정값에서 가져옴)
+    private static String[][] rules() {
+        int[] star=GameConfig.STAR_SATISFACTION;
+        return new String[][]{
+                {"crown","VIP 손님","가격 "+DifficultyConfig.VIP_PRICE_MULTIPLIER+"배, 인내심 짧음"},
+                {"cup","느긋한 손님","인내심 "+DifficultyConfig.RELAXED_PATIENCE_RATE+"배, 팁 절반"},
+                {"combo","콤보",GameConfig.COMBO_WINDOW_MS/1000+"초 안 연속 서빙, 팁 최대 +"+Math.round(GameConfig.COMBO_TIP_MAX*100)+"%"},
+                {"trash","폐기","메뉴 가격의 "+Math.round(GameConfig.DISCARD_PENALTY_RATE*100)+"% 골드 차감"},
+                {"star","별점","만족도 "+star[0]+"%, "+star[1]+"%, "+star[2]+"% 이상: 별 1, 2, 3개"},
+                {"trophy","2P 승패","만족도, 같으면 판매 수"}};
+    }
+
+    private void paintHelp(Graphics2D g) {
+        if (!rulesTab) {
+            for(int i=0;i<CONTROLS.length;i++){
+                int y=130+i*50;
+                Sprites.rounded(g,36,y,488,42,10,i%2==0?Color.WHITE:ROW,null);
+                int x=50;
+                for(String k:CONTROLS[i][0].split("\\|"))x=keyCap(g,k,x,y+9);
+                Sprites.text(g,CONTROLS[i][1],200,y+27,15,UiKit.INK);
+            }
+            return;
+        }
+        String[][] rules=rules();
+        for(int i=0;i<rules.length;i++){
+            int y=130+i*60;
+            Sprites.rounded(g,36,y,488,52,10,i%2==0?Color.WHITE:ROW,null);
+            icon(g,rules[i][0],52,y+10);
+            Sprites.text(g,rules[i][1],100,y+22,15,UiKit.INK);
+            Sprites.text(g,rules[i][2],100,y+42,13,SUB);
+        }
+    }
+
+    // 흰 키 모양 상자, 다음 키를 그릴 x 반환
+    private static int keyCap(Graphics2D g,String key,int x,int y) {
+        g.setFont(Sprites.font(12,Font.BOLD));
+        int w=Math.max(28,g.getFontMetrics().stringWidth(key)+16);
+        Sprites.rounded(g,x,y+3,w,24,6,new Color(173,140,100),null);
+        Sprites.rounded(g,x,y,w,24,6,Color.WHITE,new Color(122,83,56));
+        Sprites.center(g,key,x+w/2,y+17,12,UiKit.INK);
+        return x+w+6;
+    }
+
+    // 게임 화면과 같은 그림 (32x32 칸)
+    private static void icon(Graphics2D g,String kind,int x,int y) {
+        switch(kind){
+            case "crown"->Sprites.pixelArt(g,Sprites.CROWN,x+5,y+5,3,false);
+            case "cup"->Sprites.pixelArt(g,Sprites.CUP,x+3,y+2,3,false);
+            case "trophy"->Sprites.pixelArt(g,Sprites.TROPHY,x,y,3,false);
+            case "star"->Sprites.pixelArt(g,Sprites.STAR,x+2,y+3,3,false);
+            case "combo"->{Sprites.rounded(g,x,y+4,32,24,6,new Color(255,236,160),new Color(214,160,20));Sprites.center(g,"x2",x+16,y+22,13,Sprites.RED);}
+            case "trash"->Sprites.image("/sprites/trash-pixel.png").ifPresent(art->g.drawImage(art,x+5,y,22,27,null));
+            default->{ }
+        }
+    }
 
     private GameDialog(Window owner, String title, boolean exitConfirm) {
         super(owner, title, ModalityType.APPLICATION_MODAL);
@@ -26,11 +89,13 @@ final class GameDialog extends JDialog {
                 if (exitConfirm) {
                     Sprites.center(g,"게임에서 나갈까요?",getWidth()/2,130,19,UiKit.INK);
                     Sprites.center(g,"진행 중인 영업을 종료합니다.",getWidth()/2,164,14,new Color(122,83,56));
+                } else {
+                    paintHelp(g);
                 }
                 g.dispose();
             }
         };
-        content.setPreferredSize(new Dimension(560,exitConfirm?260:515));
+        content.setPreferredSize(new Dimension(560,exitConfirm?260:570));
         setContentPane(content);
         if (exitConfirm) {
             JButton leave=UiKit.button("나가기",new Color(122,83,56),()->{exitSelected=true;dispose();});
@@ -40,36 +105,12 @@ final class GameDialog extends JDialog {
             getRootPane().setDefaultButton(keep);
             key("ENTER",this::dispose);
         } else {
-            String[] lines={
-                    "이동  방향키 / WASD     상호작용  SPACE",
-                    "상점  B     나가기 확인  ESC",
-                    "1P  일시정지 / 계속  P",
-                    "2P  상대 식당 보기 / 숨기기  H     채팅  Enter"
-            };
-            int y=94;
-            for(String line:lines){
-                JLabel label=new JLabel(line,SwingConstants.CENTER);
-                UiKit.style(label);label.setFont(Sprites.font(17,Font.PLAIN));
-                label.setBounds(24,y,512,37);content.add(label);y+=43;
-            }
-            // 게임 규칙: 손님 유형, 콤보, 폐기 벌점, 별점 (수치는 설정값에서 가져옴)
-            int[] star=GameConfig.STAR_SATISFACTION;
-            String[] rules={
-                    "왕관 VIP 손님  가격 "+DifficultyConfig.VIP_PRICE_MULTIPLIER+"배, 오래 못 기다려요",
-                    "찻잔 느긋한 손님  오래 기다리지만 팁은 절반",
-                    "콤보  "+GameConfig.COMBO_WINDOW_MS/1000+"초 안에 연속 서빙하면 팁 +"+Math.round(GameConfig.COMBO_TIP_STEP*100)
-                            +"%씩 (최대 +"+Math.round(GameConfig.COMBO_TIP_MAX*100)+"%)",
-                    "폐기  음식을 버리면 메뉴 가격의 "+Math.round(GameConfig.DISCARD_PENALTY_RATE*100)+"% 골드 차감",
-                    "별점  만족도 "+star[0]+"%, "+star[1]+"%, "+star[2]+"% 이상이면 별 1, 2, 3개"
-            };
-            y+=8;
-            for(String line:rules){
-                JLabel label=new JLabel(line,SwingConstants.CENTER);
-                UiKit.style(label);label.setFont(Sprites.font(14,Font.PLAIN));
-                label.setBounds(24,y,512,28);content.add(label);y+=31;
-            }
+            JButton controls=UiKit.tabButton("조작",()->!rulesTab,()->{rulesTab=false;content.repaint();});
+            JButton rules=UiKit.tabButton("손님과 점수",()->rulesTab,()->{rulesTab=true;content.repaint();});
+            controls.setBounds(130,82,146,32);rules.setBounds(286,82,146,32);
+            content.add(controls);content.add(rules);
             JButton close=UiKit.button("닫기",Sprites.RED,this::dispose);
-            close.setBounds(192,y+14,176,48);content.add(close);
+            close.setBounds(200,504,160,46);content.add(close);
             getRootPane().setDefaultButton(close);
             key("ENTER",this::dispose);
         }

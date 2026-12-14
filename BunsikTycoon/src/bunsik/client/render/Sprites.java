@@ -242,10 +242,12 @@ public final class Sprites {
     }
 
     // 픽셀 그림 글자: k 갈색 테두리, y 노랑, r 빨강, w 흰색, b 하늘색
-    private static final String[] CROWN={"k..k..k","ky.ky.k","kyykyyk","kyyyyyk","kyryryk","kyyyyyk","kkkkkkk"};
-    private static final String[] CUP={"..b..b...","...b..b..","kkkkkkk..","kwwwwwkkk","kwwbwwk.k","kwwwwwkkk","kwwwwwk..",".kkkkk...","kkkkkkk.."};
+    public static final String[] CROWN={"k..k..k","ky.ky.k","kyykyyk","kyyyyyk","kyryryk","kyyyyyk","kkkkkkk"};
+    public static final String[] CUP={"..b..b...","...b..b..","kkkkkkk..","kwwwwwkkk","kwwbwwk.k","kwwwwwkkk","kwwwwwk..",".kkkkk...","kkkkkkk.."};
     private static final String[] HEART={".rr.rr.","rrrrrrr","rrwrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."};
     private static final String[] ANGER={"r..r.","rr.rr",".....","rr.rr","r..r."};
+    public static final String[] TROPHY={"..kkkkkkk..","kkkyyywykkk","k.kyyyyyk.k","k.kyyyyyk.k","kkkyyyyykkk",
+            "...kyyyk...","....kyk....","....kyk....","..kkkkkkk..","..kyyyyyk..","..kkkkkkk.."};
     public static final String[] STAR={"....k....","...kyk...","...kyk...","kkkkyykkk","kyyyyyyk.",".kyyyyk..","..kyyyk..",".kyk.kyk.","kk.....kk"};
     private static final Color PIXEL_BROWN=new Color(126,43,27), SKY=new Color(110,180,240), GOLD_BAR=new Color(250,200,40);
 

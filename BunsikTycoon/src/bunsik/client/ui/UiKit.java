@@ -46,6 +46,23 @@ public final class UiKit {
         });
     }
 
+    /** 창 안의 탭 버튼: 고른 탭은 빨간 바탕에 흰 글자, 나머지는 연한 바탕 */
+    public static JButton tabButton(String text,java.util.function.BooleanSupplier selected,Runnable action) {
+        JButton b=new JButton(text) {
+            @Override protected void paintComponent(Graphics graphics) {
+                Graphics2D g=(Graphics2D)graphics.create();Sprites.quality(g);
+                boolean on=selected.getAsBoolean();
+                Sprites.rounded(g,1,1,getWidth()-3,getHeight()-3,12,on?Sprites.RED:new Color(230,215,190),Sprites.INK);
+                Sprites.center(g,getText(),getWidth()/2,getHeight()/2+5,14,on?Color.WHITE:Sprites.INK);
+                g.dispose();
+            }
+        };
+        b.setContentAreaFilled(false);b.setBorderPainted(false);b.setFocusPainted(false);
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.addActionListener(e->{SoundPlayer.play(SoundPlayer.Sfx.BUTTON);action.run();});
+        return b;
+    }
+
     /** 소리 설정 버튼: 스피커와 소리 물결, 배경 음악과 효과음이 모두 꺼지면 물결 대신 X */
     public static JButton soundButton(Runnable action) {
         String[] speaker={"000011","000111","111111","111111","111111","111111","000111","000011"};

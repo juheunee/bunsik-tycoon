@@ -38,7 +38,8 @@ final class RecordsDialog extends JDialog {
         };
         content.setPreferredSize(new Dimension(W, H));
         setContentPane(content);
-        JButton solo = tab("혼자 하기 (1P)", false), duo = tab("경쟁 하기 (2P)", true);
+        JButton solo = UiKit.tabButton("혼자 하기 (1P)", () -> !this.versus, () -> select(false));
+        JButton duo = UiKit.tabButton("경쟁 하기 (2P)", () -> this.versus, () -> select(true));
         solo.setBounds(24, 66, 160, 32);
         duo.setBounds(194, 66, 160, 32);
         content.add(solo);
@@ -72,22 +73,6 @@ final class RecordsDialog extends JDialog {
         setLocationRelativeTo(owner);
     }
 
-    private JButton tab(String text, boolean versusTab) {
-        JButton b = new JButton(text) {
-            @Override protected void paintComponent(Graphics graphics) {
-                Graphics2D g = (Graphics2D) graphics.create(); Sprites.quality(g);
-                boolean on = versus == versusTab;
-                Sprites.rounded(g, 1, 1, getWidth() - 3, getHeight() - 3, 12, on ? Sprites.RED : new Color(230, 215, 190), Sprites.INK);
-                Sprites.center(g, getText(), getWidth() / 2, getHeight() / 2 + 5, 14, on ? Color.WHITE : Sprites.INK);
-                g.dispose();
-            }
-        };
-        b.setContentAreaFilled(false); b.setBorderPainted(false); b.setFocusPainted(false);
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.addActionListener(e -> select(versusTab));
-        return b;
-    }
-
     private void select(boolean versusTab) {
         versus = versusTab;
         List<RecordBook.Entry> all = book.list(versus);
@@ -117,7 +102,7 @@ final class RecordsDialog extends JDialog {
         // 최고 기록 카드
         int cy = 112;
         Sprites.rounded(g, 24, cy, W - 48, 88, 12, new Color(255, 236, 160), GOLD);
-        Sprites.pixelArt(g, TROPHY, 40, cy + 22, 4, false);
+        Sprites.pixelArt(g, Sprites.TROPHY, 40, cy + 22, 4, false);
         if (best.isEmpty()) {
             Sprites.text(g, "아직 기록이 없어요. 영업을 마치면 여기에 남아요.", 96, cy + 50, 15, Sprites.INK);
         } else {
@@ -196,6 +181,4 @@ final class RecordsDialog extends JDialog {
     private static String resultText(char result) { return switch (result) { case 'W' -> "승"; case 'L' -> "패"; case 'D' -> "무"; default -> "-"; }; }
     private static String date(long timeMs) { return new SimpleDateFormat("MM/dd HH:mm").format(new Date(timeMs)); }
 
-    private static final String[] TROPHY = {"..kkkkkkk..", "kkkyyywykkk", "k.kyyyyyk.k", "k.kyyyyyk.k", "kkkyyyyykkk",
-            "...kyyyk...", "....kyk....", "....kyk....", "..kkkkkkk..", "..kyyyyyk..", "..kkkkkkk.."};
 }
