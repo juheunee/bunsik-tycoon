@@ -46,6 +46,32 @@ public final class UiKit {
         });
     }
 
+    /** 화살표 없는 얇은 갈색 스크롤바 (채팅창, 기록 창 공통) */
+    public static void thinScrollBar(JScrollBar bar) {
+        Color thumb=new Color(103,69,47), track=new Color(173,159,137,90);
+        bar.setOpaque(false);
+        bar.setPreferredSize(new Dimension(8,0));
+        bar.setUI(new javax.swing.plaf.basic.BasicScrollBarUI() {
+            @Override protected JButton createDecreaseButton(int orientation) {return hiddenButton();}
+            @Override protected JButton createIncreaseButton(int orientation) {return hiddenButton();}
+            @Override protected void paintTrack(Graphics g,JComponent c,Rectangle r) {
+                g.setColor(track);
+                g.fillRoundRect(r.x+2,r.y,4,r.height,4,4);
+            }
+            @Override protected void paintThumb(Graphics g,JComponent c,Rectangle r) {
+                if (r.isEmpty()) return;
+                g.setColor(thumb);
+                g.fillRoundRect(r.x,r.y,8,r.height,8,8);
+            }
+        });
+    }
+
+    private static JButton hiddenButton() {
+        JButton button=new JButton();
+        button.setPreferredSize(new Dimension(0,0));
+        return button;
+    }
+
     /** 창 안의 탭 버튼: 고른 탭은 빨간 바탕에 흰 글자, 나머지는 연한 바탕 */
     public static JButton tabButton(String text,java.util.function.BooleanSupplier selected,Runnable action) {
         JButton b=new JButton(text) {

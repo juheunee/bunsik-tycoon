@@ -57,6 +57,7 @@ final class RecordsDialog extends JDialog {
         JScrollPane scroll = new JScrollPane(rows, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(BorderFactory.createEmptyBorder());
+        UiKit.thinScrollBar(scroll.getVerticalScrollBar());
         scroll.getVerticalScrollBar().setUnitIncrement(ROW / 2);
         scroll.setBounds(26, TABLE_Y, W - 52, ROW * 5);
         content.add(scroll);
