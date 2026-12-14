@@ -46,6 +46,9 @@ public final class GamePanel extends JPanel {
         }
     }
     private Interaction pending;
+    // 요청을 보낸 시각, 응답이 PENDING_NOTICE_MS 넘게 없을 때만 "서버 응답 대기" 표시
+    private long pendingSinceMs;
+    private static final long PENDING_NOTICE_MS = 3000;
     // 손 선택 중인 요청(DISCARD 또는 SERVE), 선택 중이 아니면 null
     private MessageType choosingHand;
 
@@ -60,6 +63,7 @@ public final class GamePanel extends JPanel {
         Interaction target=target();
         if (target==null || !target.available()) return;
         pending=target;
+        pendingSinceMs=System.nanoTime()/1_000_000L;
         noticeBeforeState=false;
         if (target.cook()) {
             // COOK carries only the menu. Queue the current position on the same writer first.
@@ -92,6 +96,7 @@ public final class GamePanel extends JPanel {
         MessageType type=choosingHand;
         choosingHand=null;
         pending=new Interaction(-1,"",true);
+        pendingSinceMs=System.nanoTime()/1_000_000L;
         noticeBeforeState=false;
         sender.accept(new Message(type,hand));
         repaint();
@@ -281,6 +286,7 @@ public final class GamePanel extends JPanel {
                 || next.tables().get(index).menu()!=state.tables().get(index).menu());
     }
     private void clearPending(){pending=null;noticeBeforeState=false;}
+    private boolean pendingTooLong(){return pending!=null&&System.nanoTime()/1_000_000L-pendingSinceMs>=PENDING_NOTICE_MS;}
     public void serverNotice(String text){if(pending!=null)noticeBeforeState=true;notice(text);}
     public StoreSnapshot state(){return state;}
     public void setInfo(StoreInfo next){info=next;}
@@ -379,7 +385,7 @@ public final class GamePanel extends JPanel {
         boolean split = versus && !hideOpponent;
         Interaction target=blocked?null:target();
         String hint=choosingHand!=null?"← "+state.hands().get(0).label()+", → "+state.hands().get(1).label()
-                :pending!=null?"서버 응답 대기":target==null?"":target.hint();
+                :pendingTooLong()?"서버 응답 대기":target==null?"":target.hint();
         long nowMs = System.nanoTime() / 1_000_000L;
         if (versus) drawVersusBar(g);
         if (split) {
