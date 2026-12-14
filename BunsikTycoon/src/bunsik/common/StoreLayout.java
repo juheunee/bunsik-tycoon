@@ -6,23 +6,26 @@ import java.util.List;
 public final class StoreLayout {
     private StoreLayout() { }
     public record Position(int x, int y) { }
-    public record CookStation(Menu menu, Position position) { }
+    public record Bounds(int x, int y, int width, int height) {
+        public boolean contains(int px, int py) {
+            return px >= x && px < x + width && py >= y && py < y + height;
+        }
+    }
+    public record CookStation(Menu menu, Position position, Bounds bounds) { }
     public static final int WIDTH = 640, HEIGHT = 480;
     public static final int PLAYER_RADIUS = 14;
     public static final Position KITCHEN = new Position(550, 230);
     public static final List<CookStation> COOK_STATIONS = List.of(
-            new CookStation(Menu.TTEOKBOKKI, new Position(550, 142)),
-            new CookStation(Menu.GIMBAP, new Position(550, 193)),
-            new CookStation(Menu.SUNDAE, new Position(550, 244)),
-            new CookStation(Menu.TWIGIM, new Position(550, 295)),
-            new CookStation(Menu.EOMUK, new Position(550, 346)));
+            new CookStation(Menu.TTEOKBOKKI, new Position(550, 142), new Bounds(497, 120, 134, 44)),
+            new CookStation(Menu.GIMBAP, new Position(550, 193), new Bounds(497, 171, 134, 44)),
+            new CookStation(Menu.SUNDAE, new Position(550, 244), new Bounds(497, 222, 134, 44)),
+            new CookStation(Menu.TWIGIM, new Position(550, 295), new Bounds(497, 273, 134, 44)),
+            new CookStation(Menu.EOMUK, new Position(550, 346), new Bounds(497, 324, 134, 44)));
     public static final Position DISCARD = new Position(562, 396);
     public static final Position DISH_BIN = new Position(562, 444);
     public static final Position DISCARD_DISPLAY = DISCARD;
     public static final Position DISH_BIN_DISPLAY = DISH_BIN;
     public static final int KITCHEN_TARGET_REACH = 24;
-    // 조리대 위아래 판정 폭 (조리대 간격 51px보다 충분히 좁게 두어 옆 메뉴로 바뀌기 전 빈 구간 확보)
-    public static final int STATION_REACH_Y = 18;
     // 폐기 위치, 설거지통 위아래 판정 폭 (두 위치 간격 48px 사이에 24px 빈 구간 확보)
     public static final int KITCHEN_TARGET_REACH_Y = 12;
     public static final int TABLE_REACH = 70;
@@ -50,18 +53,12 @@ public final class StoreLayout {
         return Math.hypot(x - position.x(), y - position.y());
     }
 
-    /** 서 있는 조리대 (가로는 KITCHEN_TARGET_REACH, 세로는 STATION_REACH_Y 안, 서버 판정과 화면 안내 공통) */
+    /** 메뉴별로 그려진 조리대 안에 서 있으면 해당 메뉴를 선택한다. 조리대 사이에는 빈 구간이 있다. */
     public static CookStation nearestStation(int x, int y) {
-        CookStation nearest = null;
-        int best = STATION_REACH_Y;
         for (CookStation station : COOK_STATIONS) {
-            int dy = Math.abs(y - station.position().y());
-            if (Math.abs(x - station.position().x()) < KITCHEN_TARGET_REACH && dy < best) {
-                nearest = station;
-                best = dy;
-            }
+            if (station.bounds().contains(x, y)) return station;
         }
-        return nearest;
+        return null;
     }
 
     /** 폐기 위치, 설거지통 판정 (가로는 KITCHEN_TARGET_REACH, 세로는 KITCHEN_TARGET_REACH_Y 안, 서버 판정과 화면 안내 공통) */

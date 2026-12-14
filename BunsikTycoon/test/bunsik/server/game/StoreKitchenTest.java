@@ -11,11 +11,28 @@ import java.util.List;
 
 public final class StoreKitchenTest {
     public static void main(String[] args) {
+        testPickupAcrossEachStation();
         testCookingAndServing();
         testDiscardAtMovedTarget();
         testMixedHandsAtDishBin();
         testServeHandChoice();
         System.out.println("StoreKitchenTest: PASS");
+    }
+
+    private static void testPickupAcrossEachStation() {
+        for (var station : StoreLayout.COOK_STATIONS) {
+            Store store = new Store(42);
+            store.begin(0);
+            var bounds = station.bounds();
+            store.handle(new Message(MessageType.MOVE, bounds.x(), station.position().y(), false), 0);
+            store.handle(new Message(MessageType.COOK, station.menu()), 0);
+            long readyAt = station.menu().cookTimeMs;
+            store.update(readyAt);
+            store.handle(new Message(MessageType.INTERACT, bounds.x() + bounds.width() - 1,
+                    bounds.y() + bounds.height() - 1), readyAt);
+            check(store.snapshot(0, readyAt).hands().getFirst().menu() == station.menu(),
+                    station.menu() + " pickup works at the visible edge");
+        }
     }
 
     private static void testCookingAndServing() {

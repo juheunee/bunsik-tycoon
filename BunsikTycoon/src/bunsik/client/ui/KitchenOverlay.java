@@ -14,9 +14,8 @@ final class KitchenOverlay {
         Sprites.stationKitchen(g);
         for (var station : StoreLayout.COOK_STATIONS) {
             var menu = station.menu();
-            var point = station.position();
             Long remaining = state.stations().get(menu);
-            Sprites.cookStation(g, menu, point.x(), point.y(), remaining);
+            Sprites.cookStation(g, station, remaining);
         }
         var discard = StoreLayout.DISCARD_DISPLAY;
         Sprites.kitchenBin(g, discard.x(), discard.y(), "폐기");
