@@ -1,6 +1,8 @@
 package bunsik.client.ui;
 
 import bunsik.client.render.Sprites;
+import bunsik.common.DifficultyConfig;
+import bunsik.common.GameConfig;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import javax.swing.*;
@@ -28,7 +30,7 @@ final class GameDialog extends JDialog {
                 g.dispose();
             }
         };
-        content.setPreferredSize(new Dimension(560,exitConfirm?260:340));
+        content.setPreferredSize(new Dimension(560,exitConfirm?260:515));
         setContentPane(content);
         if (exitConfirm) {
             JButton leave=UiKit.button("나가기",new Color(122,83,56),()->{exitSelected=true;dispose();});
@@ -50,8 +52,24 @@ final class GameDialog extends JDialog {
                 UiKit.style(label);label.setFont(Sprites.font(17,Font.PLAIN));
                 label.setBounds(24,y,512,37);content.add(label);y+=43;
             }
+            // 게임 규칙: 손님 유형, 콤보, 폐기 벌점, 별점 (수치는 설정값에서 가져옴)
+            int[] star=GameConfig.STAR_SATISFACTION;
+            String[] rules={
+                    "왕관 VIP 손님  가격 "+DifficultyConfig.VIP_PRICE_MULTIPLIER+"배, 오래 못 기다려요",
+                    "찻잔 느긋한 손님  오래 기다리지만 팁은 절반",
+                    "콤보  "+GameConfig.COMBO_WINDOW_MS/1000+"초 안에 연속 서빙하면 팁 +"+Math.round(GameConfig.COMBO_TIP_STEP*100)
+                            +"%씩 (최대 +"+Math.round(GameConfig.COMBO_TIP_MAX*100)+"%)",
+                    "폐기  음식을 버리면 메뉴 가격의 "+Math.round(GameConfig.DISCARD_PENALTY_RATE*100)+"% 골드 차감",
+                    "별점  만족도 "+star[0]+"%, "+star[1]+"%, "+star[2]+"% 이상이면 별 1, 2, 3개"
+            };
+            y+=8;
+            for(String line:rules){
+                JLabel label=new JLabel(line,SwingConstants.CENTER);
+                UiKit.style(label);label.setFont(Sprites.font(14,Font.PLAIN));
+                label.setBounds(24,y,512,28);content.add(label);y+=31;
+            }
             JButton close=UiKit.button("닫기",Sprites.RED,this::dispose);
-            close.setBounds(192,270,176,48);content.add(close);
+            close.setBounds(192,y+14,176,48);content.add(close);
             getRootPane().setDefaultButton(close);
             key("ENTER",this::dispose);
         }
