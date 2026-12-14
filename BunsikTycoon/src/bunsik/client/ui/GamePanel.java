@@ -20,7 +20,7 @@ public final class GamePanel extends JPanel {
     private StoreSnapshot state=StoreSnapshot.empty(),opponent;
     // 같은 틱의 STORE_INFO (손님 유형, 콤보), 받기 전에는 null
     private StoreInfo info,opponentInfo;
-    // 식당 위에 떠올랐다 사라지는 글자 (골드, 벌점, 콤보), 식당 좌표 기준
+    // 식당 위에 떠올랐다 사라지는 글자 (골드, 벌점), 식당 좌표 기준
     private record Floater(String text,Color color,int size,int x,int y,long startMs) { }
     private static final long FLOAT_MS=1100;
     private final List<Floater> floaters=new ArrayList<>();
@@ -295,18 +295,13 @@ public final class GamePanel extends JPanel {
     public void setInfo(StoreInfo next){info=next;}
     public void opponentInfo(StoreInfo next){opponentInfo=next;}
 
-    /** 서버 EFFECT 중 화면에 글자로 띄우는 것 (골드 획득, 폐기 벌점, 콤보), 요리사 머리 위에서 떠오름 */
+    /** 서버 EFFECT 중 화면에 글자로 띄우는 것 (골드 획득, 폐기 벌점), 요리사 머리 위에서 떠오름, 콤보는 상단 콤보 칸으로만 표시 */
     public void effect(EffectType type,int value){
         long now=System.currentTimeMillis();
         int fx=(int)x,fy=(int)y;
         switch(type){
             case GOLD->floaters.add(new Floater("+"+value+"G",Sprites.YELLOW,18,fx,fy-62,now));
             case PENALTY->{if(value>0)floaters.add(new Floater("-"+value+"G",new Color(235,64,52),18,fx,fy-62,now));}
-            case COMBO->{
-                int bonus=(int)Math.round(Math.min(GameConfig.COMBO_TIP_MAX,GameConfig.COMBO_TIP_STEP*(value-1))*100);
-                floaters.add(new Floater(value+" 콤보!",Sprites.YELLOW,20,fx,fy-82,now));
-                floaters.add(new Floater("팁 +"+bonus+"%",Color.WHITE,12,fx,fy-64,now));
-            }
             default->{ }
         }
         repaint();
