@@ -94,7 +94,7 @@ public final class LobbyPanel extends JPanel {
             // 이름은 카드 왼쪽 위 표시에 함께 (캐릭터, 상태 표시와 겹치지 않게)
             if (p != null) Sprites.center(g,(p.id()==myId?"나":"상대")+" · "+p.name(),x+150,218,13,new Color(131,83,47));
             // 캐릭터는 상태 표시(y=392)와 18px 띄움
-            Graphics2D chef=(Graphics2D)g.create();chef.translate(x+150,302);chef.scale(1.65,1.65);Sprites.chef(chef,0,0,false,null);chef.dispose();
+            Graphics2D chef=(Graphics2D)g.create();chef.translate(x+150,305);chef.scale(1.4,1.4);Sprites.standingChef(chef,0,0);chef.dispose();
             Sprites.rounded(g,x+90,392,120,32,30,p!=null&&p.ready()?new Color(74,155,39):new Color(202,191,172),null);
             Sprites.center(g,p==null?"빈 자리":p.ready()?"준비":"대기",x+150,414,15,Color.WHITE);
         }
