@@ -38,7 +38,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb fonts-nanum
 
-      # src, test 전체를 Java 21 기준으로 컴파일하고 채팅 이미지 리소스를 클래스 경로에 복사
+      # src, test 전체를 Java 21 기준으로 컴파일하고 이미지, 글꼴, 소리 리소스를 클래스 경로에 복사
       - name: 빌드
         run: |
           mkdir -p out
@@ -50,8 +50,7 @@ jobs:
           cp BunsikTycoon/resources/sprites/*.png out/sprites/
           mkdir -p out/fonts
           cp BunsikTycoon/resources/fonts/DOSMyungjo.ttf out/fonts/
-          mkdir -p out/food
-          cp BunsikTycoon/resources/food/*.png out/food/
+          cp -r BunsikTycoon/resources/food BunsikTycoon/resources/sounds out/
           find BunsikTycoon/test -name '*.java' > out/test-sources.txt
           javac --release 21 -encoding UTF-8 -cp out -d out @out/test-sources.txt
 
@@ -64,7 +63,8 @@ jobs:
             xvfb-run -a java -cp out "$class"
           done
 
-      - name: JAR 이미지 리소스 확인
+      - name: JAR 이미지와 소리 리소스 확인
         run: |
-          jar --create --file out/resources-check.jar --main-class bunsik.client.ClientMain -C out bunsik -C out emoticons -C out sprites -C out fonts -C out food
+          jar --create --file out/resources-check.jar --main-class bunsik.client.ClientMain -C out bunsik -C out emoticons -C out sprites -C out fonts -C out food -C out sounds
           xvfb-run -a java -cp out/resources-check.jar bunsik.client.render.GameResourceTest
+          java -cp out/resources-check.jar bunsik.client.SoundResourceTest
