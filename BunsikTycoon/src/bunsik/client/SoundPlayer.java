@@ -6,8 +6,10 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
@@ -22,15 +24,18 @@ import javax.sound.sampled.LineEvent;
 public final class SoundPlayer {
     private SoundPlayer() { }
 
-    /** 효과음 종류 (파일 이름: 소문자 이름, 예: GOLD → /sounds/gold.wav) */
-    public enum Sfx { GOLD, PENALTY, COMBO, ORDER, SERVE, ANGRY, STAGE, BUY, COOK_DONE, COUNTDOWN, WIN, LOSE, BUTTON }
+    /** 효과음 종류 (파일 이름: 소문자 이름, 예: GOLD → /sounds/gold.wav), CLEAR는 1P 게임 완료, WIN은 2P 승리 */
+    public enum Sfx { GOLD, PENALTY, ORDER, SERVE, ANGRY, STAGE, BUY, COUNTDOWN, CLEAR, WIN, LOSE, BUTTON }
 
-    /** 배경 음악 종류 (파일 이름: bgm-소문자 이름, 예: TITLE → /sounds/bgm-title.wav) */
-    public enum Bgm { TITLE, GAME }
+    /**
+     * 배경 음악 종류 (파일 이름: bgm-소문자 이름, 예: TITLE → /sounds/bgm-title.wav)
+     * 시작 화면, 경쟁 대기실, 게임 1단계, 게임 2단계 이상, 결과 화면 순
+     */
+    public enum Bgm { TITLE, LOBBY, STAGE1, STAGE2, RESULT }
 
     private record Sound(AudioFormat format, byte[] data) { }
 
-    private static final ExecutorService PLAYER = Executors.newSingleThreadExecutor(r -> {
+    private static final ScheduledExecutorService PLAYER = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "sound-player");
         t.setDaemon(true);
         return t;
@@ -43,6 +48,10 @@ public final class SoundPlayer {
     // 재생 스레드 전용: 지금 반복 재생 중인 배경 음악
     private static Clip bgmClip;
     private static Bgm bgmPlaying;
+    // 재생 스레드 전용: 서서히 커지는 중인 배경 음악의 현재 비율(0~100)과 예약 작업
+    private static int fadeLevel = 100;
+    private static ScheduledFuture<?> fade;
+    private static final long FADE_STEP_MS = 50;
 
     public static void play(Sfx sfx) {
         if (sfxMuted || sfxVolume == 0) return;
@@ -56,16 +65,31 @@ public final class SoundPlayer {
 
     /** 배경 음악 바꾸기 (같은 곡이면 그대로, null이면 정지) */
     public static void bgm(Bgm next) {
+        bgm(next, 0);
+    }
+
+    /** 배경 음악을 무음에서 시작해 fadeInMs 동안 설정 음량까지 키움 (0이면 바로 설정 음량) */
+    public static void bgm(Bgm next, long fadeInMs) {
         PLAYER.execute(() -> {
             if (next == bgmPlaying) return;
             stopBgm();
             bgmPlaying = next;
             if (next == null) return;
             load("/sounds/bgm-" + next.name().toLowerCase(Locale.ROOT) + ".wav").ifPresent(sound -> {
-                bgmClip = open(sound, bgmVolume);
+                bgmClip = open(sound, 0);
                 if (bgmClip == null) return;
+                fadeLevel = fadeInMs > 0 ? 0 : 100;
                 applyBgmVolume();
                 bgmClip.loop(Clip.LOOP_CONTINUOUSLY);
+                if (fadeInMs > 0) {
+                    long start = System.nanoTime();
+                    fade = PLAYER.scheduleAtFixedRate(() -> {
+                        long elapsedMs = (System.nanoTime() - start) / 1_000_000;
+                        fadeLevel = (int) Math.min(100, elapsedMs * 100 / fadeInMs);
+                        applyBgmVolume();
+                        if (fadeLevel == 100) fade.cancel(false);
+                    }, FADE_STEP_MS, FADE_STEP_MS, TimeUnit.MILLISECONDS);
+                }
             });
         });
     }
@@ -87,6 +111,10 @@ public final class SoundPlayer {
     }
 
     private static void stopBgm() {
+        if (fade != null) {
+            fade.cancel(false);
+            fade = null;
+        }
         if (bgmClip != null) {
             bgmClip.close();
             bgmClip = null;
@@ -94,7 +122,7 @@ public final class SoundPlayer {
     }
 
     private static void applyBgmVolume() {
-        if (bgmClip != null) setGain(bgmClip, bgmMuted ? 0 : bgmVolume);
+        if (bgmClip != null) setGain(bgmClip, bgmMuted ? 0 : bgmVolume * fadeLevel / 100);
     }
 
     // 파일 한 번만 읽어 보관 (없거나 읽지 못하면 빈 값)

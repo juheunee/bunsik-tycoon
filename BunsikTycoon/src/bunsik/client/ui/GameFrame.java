@@ -24,6 +24,8 @@ public final class GameFrame extends JFrame {
     private boolean preview, countdownFinished, hasState;
     private final Timer startTimeout = new Timer(10000, e -> showTitle("서버의 게임 시작 응답을 받지 못했습니다."));
     private final Timer readyTimeout = new Timer(10000, e -> showTitle("서버의 준비 상태 응답을 받지 못했습니다."));
+    // 결과 화면 배경 음악이 무음에서 설정 음량까지 커지는 시간
+    private static final long RESULT_BGM_FADE_MS = 3000;
     private int playerCount;
     private boolean paused;
     // 내 식당의 최신 STORE_INFO (상점 단계, 이동 속도 강화), 새 경기마다 초기화
@@ -294,10 +296,7 @@ public final class GameFrame extends JFrame {
                 }
                 case COOK_DONE -> {
                     Menu menu = Menu.valueOf(m.get(0));
-                    if (phase == Phase.PLAYING) {
-                        game.notice(menu.label + " 조리 완료! 조리대에서 집어 주세요.");
-                        SoundPlayer.play(Sfx.COOK_DONE);
-                    }
+                    if (phase == Phase.PLAYING) game.notice(menu.label + " 조리 완료! 조리대에서 집어 주세요.");
                 }
                 case TOAST -> {
                     if (phase != Phase.PLAYING) return;
@@ -311,7 +310,9 @@ public final class GameFrame extends JFrame {
                     result.showResult(m, slot);
                     result.setNewRecord(saveRecord(m));
                     int winner = m.getInt(0);
-                    if (winner == -2 || winner == slot) SoundPlayer.play(Sfx.WIN);
+                    // 1P 완료(-2), 2P 승리, 2P 패배를 다른 효과음으로 구분, 무승부(-1)는 소리 없음
+                    if (winner == -2) SoundPlayer.play(Sfx.CLEAR);
+                    else if (winner == slot) SoundPlayer.play(Sfx.WIN);
                     else if (winner >= 0) SoundPlayer.play(Sfx.LOSE);
                     phase = Phase.RESULT;
                     updateInput();
@@ -340,6 +341,8 @@ public final class GameFrame extends JFrame {
                     }
                     info = next;
                     game.setInfo(next);
+                    // 2단계부터 게임 배경 음악을 바꿈 (같은 곡이면 그대로 이어서 재생)
+                    if (getContentPane() == game) SoundPlayer.bgm(gameBgm());
                     // 서버가 인정한 이동 속도 단계를 내 화면의 이동에도 같은 배율로 반영
                     game.setMoveRate(UpgradeType.moveSpeedRate(next.moveLevel()));
                     refreshShop();
@@ -414,8 +417,13 @@ public final class GameFrame extends JFrame {
 
     private void show(JPanel panel){
         if (panel != game && activeDialog != null) activeDialog.dispose();
-        SoundPlayer.bgm(panel == game ? SoundPlayer.Bgm.GAME : panel == result ? null : SoundPlayer.Bgm.TITLE);
+        // 결과 화면은 승패 효과음이 먼저 들리도록 배경 음악을 무음에서 서서히 키움
+        if (panel == result) SoundPlayer.bgm(SoundPlayer.Bgm.RESULT, RESULT_BGM_FADE_MS);
+        else SoundPlayer.bgm(panel == game ? gameBgm() : panel == lobby ? SoundPlayer.Bgm.LOBBY : SoundPlayer.Bgm.TITLE);
         setContentPane(panel);revalidate();repaint();
+    }
+    private SoundPlayer.Bgm gameBgm() {
+        return info != null && info.stage() >= 2 ? SoundPlayer.Bgm.STAGE2 : SoundPlayer.Bgm.STAGE1;
     }
     private void showGame(){show(game);game.requestFocusInWindow();}
     private void showTitle(String reason) {
