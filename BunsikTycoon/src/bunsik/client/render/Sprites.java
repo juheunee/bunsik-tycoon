@@ -592,10 +592,12 @@ public final class Sprites {
         rounded(g,492,91,141,380,8,new Color(182,207,218),new Color(91,123,137));
     }
 
-    public static void cookStation(Graphics2D g, StoreLayout.CookStation station, Long remainingMs) {
+    /** 조리대 칸, selected면 바깥 노란 빛과 노란 테두리로 강조 */
+    public static void cookStation(Graphics2D g, StoreLayout.CookStation station, Long remainingMs, boolean selected) {
         Menu menu=station.menu();
         var bounds=station.bounds();
         int left=bounds.x(),top=bounds.y();
+        if(selected){g.setColor(new Color(255,208,62,110));g.fillRoundRect(left-5,top-5,bounds.width()+10,bounds.height()+10,14,14);}
         rounded(g,left,top,bounds.width(),bounds.height(),5,new Color(255,247,227),PIXELS?INK:new Color(91,123,137));
         menuFood(g,menu,left+5,top+2,66,39);
         if(remainingMs==null){
@@ -614,6 +616,14 @@ public final class Sprites {
             rounded(g,left+79,top+30,48,8,5,new Color(86,102,110),null);
             int width=(int)(45*Math.max(0,1.0-remainingMs/(double)menu.cookTimeMs));
             rounded(g,left+81,top+32,width,4,3,YELLOW,null);
+        }
+        if(selected){
+            Graphics2D border=(Graphics2D)g.create();
+            border.setStroke(new BasicStroke(4));border.setColor(INK);
+            border.drawRoundRect(left-1,top-1,bounds.width()+2,bounds.height()+2,8,8);
+            border.setStroke(new BasicStroke(2.5f));border.setColor(YELLOW);
+            border.drawRoundRect(left,top,bounds.width(),bounds.height(),6,6);
+            border.dispose();
         }
     }
 
