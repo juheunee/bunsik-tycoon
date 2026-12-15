@@ -79,6 +79,9 @@ public final class EmoticonChatTest {
             chat.input().postActionEvent();
             check(sent.size() == 6 && sent.get(5).get(0).equals(":cry::broken_heart::trophy:"),
                     "several codes in one message");
+            chat.setVisible(false);
+            new LobbyPanel(ready -> { }, () -> { }).setChatPanel(chat);
+            check(chat.isVisible(), "chat collapsed during the game shows again in the lobby");
             System.out.println("EmoticonChatTest: PASS (allowlist, buttons, images, text)");
             return null;
         });

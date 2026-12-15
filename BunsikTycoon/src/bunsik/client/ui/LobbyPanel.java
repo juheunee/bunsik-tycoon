@@ -61,6 +61,8 @@ public final class LobbyPanel extends JPanel {
         if (chat != null) {
             add(chat);
             chat.setTranslucent(true);
+            // 게임 중 접혀 숨겨진 채팅창도 대기실에서는 항상 보임
+            chat.setVisible(true);
         }
         revalidate(); repaint();
     }

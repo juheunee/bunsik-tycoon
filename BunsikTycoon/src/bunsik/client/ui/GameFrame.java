@@ -170,6 +170,9 @@ public final class GameFrame extends JFrame {
     private void confirmExit() {
         if (activeDialog != null || getContentPane() != game) return;
         boolean pauseForDialog = !preview && playerCount == 1 && phase == Phase.PLAYING && !paused;
+        // 1P는 나가기 확인 창이 떠 있는 동안 음소거, 계속하기나 나가기로 창이 닫히면 되돌림
+        boolean silence = playerCount == 1;
+        if (silence) SoundPlayer.setSilenced(true);
         game.setDialogOpen(true);
         if (pauseForDialog) send(new Message(MessageType.PAUSE,true));
         GameDialog exit = GameDialog.exit(this);
@@ -180,6 +183,7 @@ public final class GameFrame extends JFrame {
         finally {
             activeDialog = null;
             game.setDialogOpen(false);
+            if (silence) SoundPlayer.setSilenced(false);
             if (pauseForDialog && phase == Phase.PLAYING) send(new Message(MessageType.PAUSE,false));
             updateInput();
         }
