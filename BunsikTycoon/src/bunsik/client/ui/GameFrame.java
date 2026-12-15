@@ -52,12 +52,12 @@ public final class GameFrame extends JFrame {
         startTimeout.setRepeats(false);
         readyTimeout.setRepeats(false);
         title=new TitlePanel(this::connect,preview ? ()->preview("식당") : null,this::showHelp);
-        result=new ResultPanel(this::retry,()->showTitle("타이틀로 돌아왔습니다."));
+        result=new ResultPanel(this::retry,()->showTitle(""));
         lobby=new LobbyPanel(ready -> {
             if (phase != Phase.LOBBY || network == null) return;
             readyTimeout.restart();
             network.send(new Message(MessageType.READY, ready));
-        },()->showTitle("대기실에서 나왔습니다."),this::showHelp);
+        },()->showTitle(""),this::showHelp);
         title.cornerButtons(this::showSound,()->{
             if(phase!=Phase.IDLE)return;
             if(title.nickname().isEmpty())title.reset("닉네임을 입력하면 그 사장님의 기록을 볼 수 있어요.");
@@ -65,8 +65,8 @@ public final class GameFrame extends JFrame {
         });
         lobby.cornerButtons(this::showSound,()->{if(connection!=null)showRecords(connection.nickname(),true);});
         game.soundButton(this::showSound);
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);setSize(1216,762);setMinimumSize(new Dimension(900,570));
-        setLocationRelativeTo(null);setContentPane(title);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);setSize(1216,762);setMinimumSize(new Dimension(1216,762));
+        setLocationRelativeTo(null);show(title);
         if (preview) {
             JMenuBar bar=new JMenuBar();JMenu menu=new JMenu("화면 미리보기");
             for(String screen:new String[]{"시작","식당","카운트다운","부엌","조리 중","요리 완료","결과","대기실","2P 식당"}){
@@ -179,7 +179,7 @@ public final class GameFrame extends JFrame {
             if (pauseForDialog && phase == Phase.PLAYING) send(new Message(MessageType.PAUSE,false));
             updateInput();
         }
-        if (leave && getContentPane() == game) showTitle("타이틀로 돌아왔습니다.");
+        if (leave && getContentPane() == game) showTitle("");
         else if (getContentPane() == game) game.requestFocusInWindow();
     }
 
@@ -341,7 +341,7 @@ public final class GameFrame extends JFrame {
                     }
                     info = next;
                     game.setInfo(next);
-                    // 2단계부터 게임 배경 음악을 바꿈 (같은 곡이면 그대로 이어서 재생)
+                    // 단계가 오르면 게임 배경 음악을 바꿈 (같은 곡이면 그대로 이어서 재생)
                     if (getContentPane() == game) SoundPlayer.bgm(gameBgm());
                     // 서버가 인정한 이동 속도 단계를 내 화면의 이동에도 같은 배율로 반영
                     game.setMoveRate(UpgradeType.moveSpeedRate(next.moveLevel()));
@@ -423,7 +423,8 @@ public final class GameFrame extends JFrame {
         setContentPane(panel);revalidate();repaint();
     }
     private SoundPlayer.Bgm gameBgm() {
-        return info != null && info.stage() >= 2 ? SoundPlayer.Bgm.STAGE2 : SoundPlayer.Bgm.STAGE1;
+        int stage = info == null ? 1 : info.stage();
+        return stage >= 3 ? SoundPlayer.Bgm.STAGE3 : stage == 2 ? SoundPlayer.Bgm.STAGE2 : SoundPlayer.Bgm.STAGE1;
     }
     private void showGame(){show(game);game.requestFocusInWindow();}
     private void showTitle(String reason) {

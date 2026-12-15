@@ -39,7 +39,7 @@ public final class ScreenTest {
                 space(game);
                 check(actions.isEmpty(),"blocked game cannot cook");
                 game.setBlocked(false);
-                game.setState(at(state,new StoreLayout.Position(480,120),null,null));
+                game.setState(at(state,new StoreLayout.Position(400,120),null,null));
                 space(game);
                 check(actions.isEmpty(),"out of reach must send nothing");
                 game.setState(idle);

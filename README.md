@@ -111,7 +111,7 @@ flowchart LR
 
 | 모드 | 입력 | 동작 |
 |---|---|---|
-| 공통 | 방향키 또는 `W A S D` | 상하좌우 이동. 조리대·싱크대·쓰레기통은 셰프 발밑을 맞춥니다. |
+| 공통 | 방향키 또는 `W A S D` | 상하좌우 이동. 조리대 칸 안으로는 들어갈 수 없고, 조리대 왼쪽 벽에 붙어 발 높이를 메뉴에 맞춥니다. 싱크대·쓰레기통은 칸 안으로 들어가 발밑을 맞춥니다. |
 | 공통 | 테이블에서 `SPACE` | 주문 받기 → 서빙 → 식사 후 빈 그릇 회수 |
 | 공통 | 메뉴별 조리대에서 `SPACE` | 대기 중이면 조리 시작, 완료 상태면 빈손으로 픽업. 조리 중에는 다시 시작할 수 없습니다. |
 | 공통 | 싱크대 / 쓰레기통에서 `SPACE` | 설거지 / 음식 폐기. 음식이 하나면 바로 버립니다. |
@@ -406,7 +406,7 @@ bunsik-tycoon/
 | `DifficultyConfig.java` | 단계 시작 시각, 단계별 메뉴 수, 손님 간격, VIP 확률과 VIP 인내심, 가격 배수. |
 | `UpgradeType.java` | 상점 강화 종류, 단계별 가격, 이동, 조리 배율(서버 판정과 화면 이동이 같은 값 사용). |
 | `StoreInfo.java` | STATE 보조 정보(단계, 손님 유형, 강화 단계, 콤보)를 STORE_INFO 메시지로 바꾸고 되돌리는 코드. |
-| `StoreLayout.java` | 식당 배치도(테이블·대기줄·부엌 좌표)와 "가까이 있는지" 판정. 서버의 판정과 클라이언트의 그리기가 같은 좌표를 씁니다. |
+| `StoreLayout.java` | 식당 배치도(테이블·대기줄·부엌 좌표)와 "가까이 있는지" 판정, 조리대 칸 안으로 못 들어가게 막는 이동 계산. 서버의 판정과 클라이언트의 그리기가 같은 좌표를 씁니다. |
 | `AppConfig.java` | `config.properties` → `config.local.properties` 순서로 설정을 읽습니다. |
 
 **`server` · 서버**
@@ -441,7 +441,7 @@ bunsik-tycoon/
 | `ui/TitlePanel.java` | 시작 화면(닉네임·IP·포트 입력, 모드 선택). |
 | `ui/LobbyPanel.java` | 2P 대기실 화면(입장 표시, 준비 버튼). |
 | `ui/GamePanel.java` | 게임 화면. 키보드 이동, 위치 전송, 상단 표시줄, 화면 반 나누기, 안내 문구, 카운트다운. |
-| `ui/KitchenOverlay.java` | 조리대별 남은 시간과 완성 상태를 그리며, 빈손이 있으면 발밑에 해당하는 조리대를 노란색으로 강조합니다. |
+| `ui/KitchenOverlay.java` | 조리대별 남은 시간과 완성 상태를 그리며, 빈손이 있으면 왼쪽 벽에 붙은 셰프의 발 높이에 해당하는 조리대를 노란색으로 강조합니다. |
 | `ui/ResultPanel.java` | 결과 화면(승패와 성적표). |
 | `ui/ShopPanel.java` | 골드 상점 창. 보유 골드와 강화 단계에 따라 구매 버튼을 표시하고, 키보드 포커스를 게임 화면에 남깁니다. |
 | `ui/UiKit.java` | 분식집 색상표, 한글 글꼴 고르기, 둥근 버튼, 입력창 꾸미기. |
@@ -655,7 +655,7 @@ GAME_OVER|-2|1|주흔:84:21:742:25
 - [x] **조리대 강조 (#67, 차민 cm)** · 빈손일 때 가까운 조리대 표시. 음식과 강조 테두리 순서는 #69에서 조정
 - [x] **단일 PC 검증** · Windows, JDK 21에서 `build-jar.cmd`와 `verify-game.cmd`(기반 검사 포함 9개) 성공. 별도로 `test/`의 `*Test.java` 전체 21개를 컴파일해 실행했고 모두 통과했습니다. 실행 스크립트로 두 창을 열고, 같은 PC에서 JAR의 게임 화면과 서버를 연결해 1P·2P 진입과 채팅 수신을 확인했습니다.
 - [ ] 두 노트북에서 전체 영업과 재경기, 한글 입력기와 연결 끊김 확인(9-3)
-- [x] **효과음과 배경 음악 (#70, 차민 cm)** · 효과음 12종, 시작 화면, 경쟁 대기실, 게임 1단계, 게임 2단계 이상, 결과 화면 배경 음악 5곡. JAR에 `sounds/*.wav` 포함
+- [x] **효과음과 배경 음악 (#70, 차민 cm)** · 효과음 12종, 시작 화면, 경쟁 대기실, 게임 1단계, 2단계, 3단계, 결과 화면 배경 음악 6곡. JAR에 `sounds/*.wav` 포함
 - [ ] 팀원별 시연 영상 준비
 
 <details>
@@ -758,9 +758,9 @@ GAME_OVER|-2|1|주흔:84:21:742:25
 |---|---|---|
 | 효과음 11종 | [512 Sound Effects (8-bit style)](https://opengameart.org/content/512-sound-effects-8-bit-style), Juhani Junkala, CC0 | `BunsikTycoon/resources/sounds/` 골드 획득, 주문 받기, 서빙, 화난 손님, 단계 상승, 카운트다운, 1P 게임 완료, 2P 승리, 2P 패배, 버튼, 상점 구매 |
 | 음식 폐기 효과음 | [100 CC0 metal and wood SFX](https://opengameart.org/node/85875), CC0. OGG를 모노 PCM WAV로 변환 | `BunsikTycoon/resources/sounds/penalty.wav` |
-| 배경 음악 3곡 | [Chiptune Adventures](https://opengameart.org/content/4-chiptunes-adventure), Juhani Junkala, CC0. 모노 22kHz WAV로 변환 | 경쟁 대기실 `bgm-lobby.wav`, 게임 1단계 `bgm-stage1.wav`, 게임 2단계 이상 `bgm-stage2.wav` |
-| 배경 음악 | [Overworld Theme](https://opengameart.org/content/overworld-theme-0), CC0. 모노 22kHz WAV로 변환 | 시작 화면 `bgm-title.wav` |
-| 배경 음악 | [Flowerbed Fields (Loop)](https://opengameart.org/content/flowerbed-fields-loop), CC0. 모노 22kHz WAV로 변환 | 결과 화면 `bgm-result.wav` |
+| 배경 음악 4곡 | [Chiptune Adventures](https://opengameart.org/content/4-chiptunes-adventure), Juhani Junkala, CC0. 모노 22kHz WAV로 변환 | 경쟁 대기실 `bgm-lobby.wav`, 게임 1단계 `bgm-stage1.wav`, 게임 2단계 `bgm-stage2.wav`, 게임 3단계 `bgm-stage3.wav`(Boss Fight) |
+| 배경 음악 | [Overworld Theme](https://opengameart.org/content/overworld-theme-0), CC0. 모노 22kHz WAV로 변환 | 결과 화면 `bgm-result.wav` |
+| 배경 음악 | [Flowerbed Fields (Loop)](https://opengameart.org/content/flowerbed-fields-loop), CC0. 모노 22kHz WAV로 변환 | 시작 화면 `bgm-title.wav` |
 
 기본 화면은 `Sprites.java`에서 셰프와 손님의 방향·걸음·표정을 도트로 그립니다. 테이블과 의자 PNG에 테이블 그림을 더하며, 싱크대와 쓰레기통도 코드로 그립니다. `sprites/`의 캐릭터와 설비 PNG는 이전 스타일의 그리기 경로에도 남아 있습니다. `bunsik.downtown`에 직접 ZIP 경로를 지정한 시안은 기본 화면과 구분합니다.
 

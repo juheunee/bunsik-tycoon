@@ -24,14 +24,18 @@ public final class StoreKitchenTest {
             Store store = new Store(42);
             store.begin(0);
             var bounds = station.bounds();
-            store.handle(new Message(MessageType.MOVE, bounds.x(), station.position().y(), false), 0);
+            var stand = station.position();
+            // 조리대 칸 안쪽 좌표를 보내도 벽 앞에서 멈추고 같은 메뉴로 조리
+            store.handle(new Message(MessageType.MOVE, stand.x(), stand.y(), false), 0);
+            store.handle(new Message(MessageType.MOVE, bounds.x() + 20, stand.y(), false), 0);
             store.handle(new Message(MessageType.COOK, station.menu()), 0);
+            check(store.snapshot(0, 0).stations().containsKey(station.menu()), station.menu() + " cooks at the wall");
             long readyAt = station.menu().cookTimeMs;
             store.update(readyAt);
-            store.handle(new Message(MessageType.INTERACT, bounds.x() + bounds.width() - 1,
-                    bounds.y() + bounds.height() - 1), readyAt);
+            store.handle(new Message(MessageType.INTERACT, stand.x(),
+                    bounds.y() + bounds.height() - 1 - StoreLayout.CHEF_FOOT_OFFSET_Y), readyAt);
             check(store.snapshot(0, readyAt).hands().getFirst().menu() == station.menu(),
-                    station.menu() + " pickup works at the visible edge");
+                    station.menu() + " pickup works at the bottom edge of the wall");
         }
     }
 

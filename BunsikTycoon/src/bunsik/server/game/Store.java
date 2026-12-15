@@ -218,8 +218,9 @@ public final class Store {
     }
 
     private void onMove(int x, int y, boolean facingLeft) {
-        chef.x = StoreLayout.clampX(x);
-        chef.y = StoreLayout.clampY(y);
+        var to = StoreLayout.move(chef.x, chef.y, x, y);
+        chef.x = to.x();
+        chef.y = to.y();
         chef.facingLeft = facingLeft;
     }
 
