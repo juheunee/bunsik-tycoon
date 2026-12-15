@@ -137,6 +137,12 @@ public final class Sprites {
         if(!right.empty())heldFood(g,right.menu(),x+28,feet-25-swing*3);
     }
 
+    /** 대기실 등에서 서 있는 요리사 (게임 화면과 같은 도트 인물의 정면, 이전 그림 방식이면 기존 요리사) */
+    public static void standingChef(Graphics2D g,int x,int y){
+        if(PIXELS)person(g,x,y+StoreLayout.CHEF_FOOT_OFFSET_Y,new Pose(-1,0,ChefWalk.Facing.FRONT,0));
+        else chef(g,x,y,false,null);
+    }
+
     private static void heldFood(Graphics2D g,Menu menu,int x,int y) {
         if(menu==null) plate(g,null,x,y,34);
         else foodArt(g,menu,"hand",x-18,y-12,36,24);
