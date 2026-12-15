@@ -759,8 +759,8 @@ GAME_OVER|-2|1|주흔:84:21:742:25
 | 효과음 11종 | [512 Sound Effects (8-bit style)](https://opengameart.org/content/512-sound-effects-8-bit-style), Juhani Junkala, CC0 | `BunsikTycoon/resources/sounds/` 골드 획득, 주문 받기, 서빙, 화난 손님, 단계 상승, 카운트다운, 1P 게임 완료, 2P 승리, 2P 패배, 버튼, 상점 구매 |
 | 음식 폐기 효과음 | [100 CC0 metal and wood SFX](https://opengameart.org/node/85875), CC0. OGG를 모노 PCM WAV로 변환 | `BunsikTycoon/resources/sounds/penalty.wav` |
 | 배경 음악 3곡 | [Chiptune Adventures](https://opengameart.org/content/4-chiptunes-adventure), Juhani Junkala, CC0. 모노 22kHz WAV로 변환 | 경쟁 대기실 `bgm-lobby.wav`, 게임 1단계 `bgm-stage1.wav`, 게임 2단계 이상 `bgm-stage2.wav` |
-| 배경 음악 | [Overworld Theme](https://opengameart.org/content/overworld-theme-0), CC0. 모노 22kHz WAV로 변환 | 시작 화면 `bgm-title.wav` |
-| 배경 음악 | [Flowerbed Fields (Loop)](https://opengameart.org/content/flowerbed-fields-loop), CC0. 모노 22kHz WAV로 변환 | 결과 화면 `bgm-result.wav` |
+| 배경 음악 | [Overworld Theme](https://opengameart.org/content/overworld-theme-0), CC0. 모노 22kHz WAV로 변환 | 결과 화면 `bgm-result.wav` |
+| 배경 음악 | [Flowerbed Fields (Loop)](https://opengameart.org/content/flowerbed-fields-loop), CC0. 모노 22kHz WAV로 변환 | 시작 화면 `bgm-title.wav` |
 
 기본 화면은 `Sprites.java`에서 셰프와 손님의 방향·걸음·표정을 도트로 그립니다. 테이블과 의자 PNG에 테이블 그림을 더하며, 싱크대와 쓰레기통도 코드로 그립니다. `sprites/`의 캐릭터와 설비 PNG는 이전 스타일의 그리기 경로에도 남아 있습니다. `bunsik.downtown`에 직접 ZIP 경로를 지정한 시안은 기본 화면과 구분합니다.
 
