@@ -590,6 +590,8 @@ STORE_INFO | 슬롯 | 단계(1~3) | 테이블별 VIP(0/1 쉼표) | 대기줄 VIP
 
 ### 9-2. 앞으로 할 일
 
+- [x] **음식 픽셀아트 (주흔 jh)** — [게임 캡처](docs/food-design-game.png) 및 [다섯 메뉴의 용도별 비교](docs/food-design-preview.html) (다운로드 후 브라우저로 열기)
+
 - [x] **식당·셰프·손님·음식 도트 통일 (주흔 jh)** — [플레이 화면과 이동 비교 및 실행 방법](docs/downtown-interior-preview/)
 
 - [x] **1P 식당 도트 시안 (주흔 jh)** — [무료판 배경과 기존 화면 비교](docs/downtown-interior-preview/)
@@ -662,6 +664,7 @@ STORE_INFO | 슬롯 | 단계(1~3) | 테이블별 VIP(0/1 쉼표) | 대기줄 VIP
 
 | 자료 | 출처 | 사용 위치 |
 |---|---|---|
+| 음식 도트 25장 | 프로젝트 직접 제작. 외부 팩 미사용. [무료판 검토 기록](docs/food-design-preview.html) | 기본 게임의 `BunsikTycoon/resources/food/{station,menu,icon,hand,serving}/`. 기존 5장은 이전 디자인 및 누락 시 대체용 |
 | 기본 식당 도트 | 프로젝트 직접 제작, 기존 음식 5종을 실행 중 축소해 재사용 | [캐릭터·가구·음식 변경 내역](docs/downtown-interior-preview/) |
 | Downtown Eats & Nights FREE v1.0 | [dotplays · itch.io](https://dotplays.itch.io/downtown-eats-and-nights-16x16-top-down-interior-tileset) · 게임 내 수정 및 상업 이용 허용, 에셋 자체 재배포 금지 | [1P 식당 시안](docs/downtown-interior-preview/) 전용 로컬 ZIP |
 | DOSMyungjo.ttf | [Damheo Lee의 hurss/fonts](https://github.com/hurss/fonts), MIT 라이선스·저작자 고지 포함 | `docs/food-layout-preview/fonts/` 원본, `BunsikTycoon/resources/fonts/` 실행 리소스 |
