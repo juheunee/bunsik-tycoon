@@ -50,8 +50,6 @@ public final class ComboPenaltyTest {
         }
         now = serve(store, 1, now);
         check(store.combo() == 2, "second serve within window continues combo");
-        check(store.drainEvents().stream().anyMatch(m -> m.type() == MessageType.EFFECT
-                && m.get(0).equals(EffectType.COMBO.name()) && m.getInt(1) == 2), "COMBO effect sent");
         store.update(now + GameConfig.COMBO_WINDOW_MS + 100);
         check(store.combo() == 0, "combo expires after window");
     }

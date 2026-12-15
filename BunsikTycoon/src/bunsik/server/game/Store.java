@@ -395,9 +395,6 @@ public final class Store {
         satisfactionCount++;
         toast(ordered.label + " 서빙 완료!");
         effect(EffectType.SERVE, no);
-        if (combo >= 2) {
-            effect(EffectType.COMBO, combo);
-        }
     }
 
     private void onCook(Menu menu, long now) {
