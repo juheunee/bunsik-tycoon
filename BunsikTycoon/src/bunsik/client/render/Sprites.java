@@ -642,49 +642,10 @@ public final class Sprites {
         var bounds=station.bounds();
         int left=bounds.x(),top=bounds.y();
         rounded(g,left,top,bounds.width(),bounds.height(),5,new Color(255,247,227),PIXELS?INK:new Color(91,123,137));
+        if(!PIXELS) menuFood(g,menu,left+5,top+2,66,39);
         if(PIXELS){
-            g.setColor(new Color(107,52,38,65));
-            g.fillRoundRect(left+5,top+33,96,10,8,8);
-            foodArt(g,menu,"station",left+2,top,98,43);
-            if(remainingMs!=null && remainingMs>0)
-                cookingGlints(g,left,top,(int)(remainingMs/150%4));
-            int cx=left+116;
-            if(remainingMs==null){
-                rounded(g,cx-14,top+11,28,22,4,new Color(104,117,122),null);
-                center(g,"대기",cx,top+26,9,Color.WHITE);
-            }else if(remainingMs==0){
-                rounded(g,cx-15,top+10,30,22,5,RED,new Color(120,24,14));
-                center(g,"완료!",cx,top+25,9,YELLOW);
-                block(g,BUTTER,cx+10,top+4,2,8);
-                block(g,BUTTER,cx+7,top+7,8,2);
-            }else{
-                g.setColor(new Color(75,94,105));
-                g.setStroke(new BasicStroke(2));
-                g.drawOval(cx-8,top+6,16,16);
-                g.drawLine(cx,top+9,cx,top+14);
-                g.drawLine(cx,top+14,cx+5,top+16);
-                rounded(g,cx-15,top+29,30,8,4,new Color(86,102,110),null);
-                int fill=(int)(26*Math.max(0,1.0-remainingMs/(double)menu.cookTimeMs));
-                rounded(g,cx-13,top+31,fill,4,3,YELLOW,null);
-            }
-        }else{
-            menuFood(g,menu,left+5,top+2,66,39);
-            classicStationStatus(g,menu,remainingMs,left,top);
-        }
-    }
-
-    private static void cookingGlints(Graphics2D g,int x,int y,int frame){
-        for(int i=0;i<3;i++){
-            int phase=(frame+i)%4;
-            int px=x+17+29*i, py=y+12-3*phase;
-            block(g,0xffef95,px-3,py,7,2);
-            block(g,0xffef95,px,py-3,2,7);
-            block(g,0xffffff,px,py,2,2);
-        }
-    }
-
-    private static void classicStationStatus(Graphics2D g,Menu menu,Long remainingMs,int left,int top){
-        if(remainingMs==null){
+            pixelStation(g,menu,remainingMs,left,top);
+        }else if(remainingMs==null){
             rounded(g,left+82,top+11,43,22,4,new Color(104,117,122),null);
             center(g,"대기",left+103,top+27,10,Color.WHITE);
         }else if(remainingMs==0){
@@ -700,6 +661,43 @@ public final class Sprites {
             rounded(g,left+79,top+30,48,8,5,new Color(86,102,110),null);
             int width=(int)(45*Math.max(0,1.0-remainingMs/(double)menu.cookTimeMs));
             rounded(g,left+81,top+32,width,4,3,YELLOW,null);
+        }
+    }
+
+    private static void pixelStation(Graphics2D g,Menu menu,Long remainingMs,int left,int top){
+        g.setColor(new Color(107,52,38,65));
+        g.fillRoundRect(left+5,top+33,96,10,8,8);
+        foodArt(g,menu,"station",left+2,top,98,43);
+        if(remainingMs!=null && remainingMs>0)
+            cookingGlints(g,left,top,(int)(remainingMs/150%4));
+        int cx=left+116;
+        if(remainingMs==null){
+            rounded(g,cx-14,top+11,28,22,4,new Color(104,117,122),null);
+            center(g,"대기",cx,top+26,9,Color.WHITE);
+        }else if(remainingMs==0){
+            rounded(g,cx-15,top+10,30,22,5,RED,new Color(120,24,14));
+            center(g,"완료!",cx,top+25,9,YELLOW);
+            block(g,BUTTER,cx+10,top+4,2,8);
+            block(g,BUTTER,cx+7,top+7,8,2);
+        }else{
+            g.setColor(new Color(75,94,105));
+            g.setStroke(new BasicStroke(2));
+            g.drawOval(cx-8,top+6,16,16);
+            g.drawLine(cx,top+9,cx,top+14);
+            g.drawLine(cx,top+14,cx+5,top+16);
+            rounded(g,cx-15,top+29,30,8,4,new Color(86,102,110),null);
+            int fill=(int)(26*Math.max(0,1.0-remainingMs/(double)menu.cookTimeMs));
+            rounded(g,cx-13,top+31,fill,4,3,YELLOW,null);
+        }
+    }
+
+    private static void cookingGlints(Graphics2D g,int x,int y,int frame){
+        for(int i=0;i<3;i++){
+            int phase=(frame+i)%4;
+            int px=x+17+29*i, py=y+12-3*phase;
+            block(g,0xffef95,px-3,py,7,2);
+            block(g,0xffef95,px,py-3,2,7);
+            block(g,0xffffff,px,py,2,2);
         }
     }
 
