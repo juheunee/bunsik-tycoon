@@ -24,7 +24,7 @@ public final class UiKit {
         Sprites.background(g,1200,700);Sprites.awning(g,1200,74);
         g.setColor(new Color(226,232,234));g.fillRect(0,608,1200,26);
         g.setColor(new Color(169,184,192));g.fillRect(0,634,1200,66);
-        int i=0;for(Menu menu:Menu.values())Sprites.plate(g,menu,200+(i++)*200,619,82);
+        int i=0;for(Menu menu:Menu.values())Sprites.menuIllustration(g,menu,200+(i++)*200,678,130);
     }
     public static JButton button(String text,Color color,Runnable action) {
         JButton b=new JButton(text) {

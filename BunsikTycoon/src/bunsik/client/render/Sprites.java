@@ -329,6 +329,23 @@ public final class Sprites {
         g.dispose();
     }
 
+    /** 시작 화면, 대기실, 결과 화면 아래 진열대의 메뉴 일러스트 (폭 width, 아래 끝 bottom, 그림이 없으면 기존 접시 그림) */
+    public static void menuIllustration(Graphics2D source, Menu menu, int cx, int bottom, int width) {
+        var art = image("/food/illustration/" + menu.name().toLowerCase(Locale.ROOT) + ".png");
+        if (art.isEmpty()) {
+            plate(source, menu, cx, bottom - 59, 82);
+            return;
+        }
+        var food = art.get();
+        int height = Math.round((float)width * food.getHeight() / food.getWidth());
+        var scaled = scaledFood.computeIfAbsent("display:" + width + ":" + menu.name(), unused ->
+                scaledFoodArt(food, new Rectangle(0, 0, food.getWidth(), food.getHeight()), width * 2, height * 2));
+        Graphics2D g = (Graphics2D)source.create();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.drawImage(scaled, cx - width / 2, bottom - height, width, height, null);
+        g.dispose();
+    }
+
     /** 식당 상단 간판. 메뉴판 높이와 식당의 게임 좌표는 그대로 둔다. */
     static void storeHeader(Graphics2D g, boolean clipPattern) {
         Graphics2D pattern = (Graphics2D)g.create();
