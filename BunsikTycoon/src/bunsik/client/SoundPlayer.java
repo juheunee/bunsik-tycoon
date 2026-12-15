@@ -45,6 +45,8 @@ public final class SoundPlayer {
     // 음량 0~100과 음소거 (화면 스레드에서 바꾸고 재생 스레드에서 읽음)
     private static volatile int bgmVolume = 60, sfxVolume = 80;
     private static volatile boolean bgmMuted, sfxMuted;
+    // 1P 나가기 확인 창이 떠 있는 동안 잠시 모든 소리 끔 (소리 설정 값은 그대로)
+    private static volatile boolean silenced;
     // 재생 스레드 전용: 지금 반복 재생 중인 배경 음악
     private static Clip bgmClip;
     private static Bgm bgmPlaying;
@@ -54,7 +56,7 @@ public final class SoundPlayer {
     private static final long FADE_STEP_MS = 50;
 
     public static void play(Sfx sfx) {
-        if (sfxMuted || sfxVolume == 0) return;
+        if (silenced || sfxMuted || sfxVolume == 0) return;
         PLAYER.execute(() -> load("/sounds/" + sfx.name().toLowerCase(Locale.ROOT) + ".wav").ifPresent(sound -> {
             Clip clip = open(sound, sfxVolume);
             if (clip == null) return;
@@ -105,6 +107,12 @@ public final class SoundPlayer {
         PLAYER.execute(SoundPlayer::applyBgmVolume);
     }
 
+    /** 소리 설정은 유지한 채 배경 음악과 효과음을 잠시 끄거나 되돌림 */
+    public static void setSilenced(boolean value) {
+        silenced = value;
+        PLAYER.execute(SoundPlayer::applyBgmVolume);
+    }
+
     public static void setSfx(int volume, boolean muted) {
         sfxVolume = Math.clamp(volume, 0, 100);
         sfxMuted = muted;
@@ -122,7 +130,7 @@ public final class SoundPlayer {
     }
 
     private static void applyBgmVolume() {
-        if (bgmClip != null) setGain(bgmClip, bgmMuted ? 0 : bgmVolume * fadeLevel / 100);
+        if (bgmClip != null) setGain(bgmClip, bgmMuted || silenced ? 0 : bgmVolume * fadeLevel / 100);
     }
 
     // 파일 한 번만 읽어 보관 (없거나 읽지 못하면 빈 값)
