@@ -14,12 +14,12 @@ public final class StationHighlightTest {
         StoreSnapshot fullHands = withHands(empty, new Hand(Menu.GIMBAP, false), Hand.DISH);
         int offset = StoreLayout.CHEF_FOOT_OFFSET_Y;
         for (var station : StoreLayout.COOK_STATIONS) {
-            var feet = station.footBounds();
-            int x = feet.x() + feet.width() / 2, y = feet.y() + feet.height() / 2 - offset;
+            var b = station.bounds();
+            int x = station.position().x(), y = station.position().y();
             check(KitchenOverlay.selectedStation(empty, x, y) == station, station.menu() + " highlighted");
             check(KitchenOverlay.selectedStation(oneHand, x, y) == station, station.menu() + " highlighted with one free hand");
             check(KitchenOverlay.selectedStation(fullHands, x, y) == null, station.menu() + " not highlighted with full hands");
-            int gapY = feet.y() + feet.height() - offset;
+            int gapY = b.y() + b.height() - offset;
             check(KitchenOverlay.selectedStation(empty, x, gapY) == StoreLayout.nearestStation(x, gapY),
                     "highlight follows server judgement below " + station.menu());
         }

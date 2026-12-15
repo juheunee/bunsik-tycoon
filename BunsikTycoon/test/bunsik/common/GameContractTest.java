@@ -25,22 +25,28 @@ public final class GameContractTest {
         }
         check(StoreLayout.clampX(-100) == StoreLayout.PLAYER_RADIUS);
         check(StoreLayout.clampY(10000) < StoreLayout.HEIGHT);
-        // 다섯 메뉴마다 발바닥 판정 영역이 따로 있고 조리대 사이에는 빈 구간이 남는다.
+        // 조리대 왼쪽 벽에 붙어 선 발 높이로 메뉴 판정, 벽에서 떨어지거나 조리대 사이 빈 구간이면 없음
         var stations = StoreLayout.COOK_STATIONS;
+        int offset = StoreLayout.CHEF_FOOT_OFFSET_Y, wall = StoreLayout.KITCHEN_STAND_X;
         for (int i = 0; i < stations.size(); i++) {
             var station = stations.get(i);
-            var feet = station.footBounds();
-            int offset = StoreLayout.CHEF_FOOT_OFFSET_Y;
-            check(StoreLayout.nearestStation(feet.x(), feet.y() - offset) == station);
-            check(StoreLayout.nearestStation(feet.x() + feet.width() - 1,
-                    feet.y() + feet.height() - 1 - offset) == station);
-            check(StoreLayout.nearestStation(feet.x() - 1, station.position().y()) == null);
-            check(StoreLayout.nearestStation(feet.x() + feet.width(), station.position().y()) == null);
+            var b = station.bounds();
+            check(StoreLayout.nearestStation(station.position().x(), station.position().y()) == station);
+            check(StoreLayout.nearestStation(wall, b.y() + b.height() - 1 - offset) == station);
+            check(StoreLayout.nearestStation(wall - 1, station.position().y()) == null);
             if (i + 1 < stations.size()) {
-                int gapY = feet.y() + feet.height() - offset;
-                check(StoreLayout.nearestStation(station.position().x(), gapY) == null);
+                check(StoreLayout.nearestStation(wall, b.y() + b.height() - offset) == null);
             }
         }
+        // 맨 위 떡볶이는 위쪽 끝까지 올라가면 인식
+        check(StoreLayout.nearestStation(wall, StoreLayout.clampY(0)) == stations.getFirst());
+        // 조리대 칸 안으로는 못 들어감: 홀에서 오면 벽 앞, 아래(폐기, 설거지통)에서 오면 조리대 구간 아래 끝
+        var sundae = stations.get(2).position();
+        check(StoreLayout.move(sundae.x(), sundae.y(), 560, sundae.y()).equals(sundae));
+        var discard = StoreLayout.DISCARD;
+        var up = StoreLayout.move(discard.x(), discard.y(), discard.x(), 200);
+        check(up.x() == discard.x() && up.y() + offset == StoreLayout.STATION_AREA_BOTTOM);
+        check(StoreLayout.move(400, discard.y(), discard.x(), discard.y()).equals(discard));
         // 싱크대에 발을 두면 몸통이 화면 밖으로 내려가지 않아도 상호작용한다.
         var bin = StoreLayout.DISH_BIN;
         var trash = StoreLayout.DISCARD;

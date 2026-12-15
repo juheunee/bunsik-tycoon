@@ -266,7 +266,7 @@ public final class GamePanel extends JPanel {
         int dx=(has("RIGHT","D")?1:0)-(has("LEFT","A")?1:0),dy=(has("DOWN","S")?1:0)-(has("UP","W")?1:0);
         if(dx==0&&dy==0)return;
         double step=GameConfig.PLAYER_SPEED*moveRate*GameConfig.INPUT_TICK_MS/1000.0/Math.hypot(dx,dy);
-        x=StoreLayout.clampX((int)Math.round(x+dx*step));y=StoreLayout.clampY((int)Math.round(y+dy*step));
+        var to=StoreLayout.move((int)x,(int)y,(int)Math.round(x+dx*step),(int)Math.round(y+dy*step));x=to.x();y=to.y();
         if(dx!=0)left=dx<0;sender.accept(new Message(MessageType.MOVE,(int)x,(int)y,left));repaint();
     }
     private boolean has(String a,String b){return pressed.contains(a)||pressed.contains(b);}
