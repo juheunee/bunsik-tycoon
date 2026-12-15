@@ -66,7 +66,7 @@ public final class GameFrame extends JFrame {
         lobby.cornerButtons(this::showSound,()->{if(connection!=null)showRecords(connection.nickname(),true);});
         game.soundButton(this::showSound);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);setSize(1216,762);setMinimumSize(new Dimension(900,570));
-        setLocationRelativeTo(null);setContentPane(title);
+        setLocationRelativeTo(null);show(title);
         if (preview) {
             JMenuBar bar=new JMenuBar();JMenu menu=new JMenu("화면 미리보기");
             for(String screen:new String[]{"시작","식당","카운트다운","부엌","조리 중","요리 완료","결과","대기실","2P 식당"}){
