@@ -215,7 +215,7 @@ java -cp out\bunsik-tycoon.jar bunsik.server.ServerMain
 java -jar out\bunsik-tycoon.jar
 ```
 
-서버와 클라이언트의 진입점은 각각 `bunsik.server.ServerMain`, `bunsik.client.ClientMain`입니다. JAR에는 `emoticons/*.png`, `sprites/*.png`, `food/` 아래의 용도별 PNG, `fonts/DOSMyungjo.ttf`가 포함됩니다. 서버 관리 창의 **서버 시작**을 누르기 전에는 접속되지 않습니다.
+서버와 클라이언트의 진입점은 각각 `bunsik.server.ServerMain`, `bunsik.client.ClientMain`입니다. JAR에는 `emoticons/*.png`, `sprites/*.png`, `food/` 아래의 용도별 PNG, `fonts/DOSMyungjo.ttf`, `sounds/*.wav`가 포함됩니다. 서버 관리 창의 **서버 시작**을 누르기 전에는 접속되지 않습니다.
 
 **자동 검사**도 저장소 루트에서 실행합니다. 두 번째 명령은 첫 번째 검사를 포함합니다.
 
@@ -377,7 +377,7 @@ bunsik-tycoon/
 │        ├─ DowntownInterior.java
 │        ├─ StoreRenderer.java
 │        └─ Sprites.java
-├─ BunsikTycoon/resources/ ← fonts/, food/, sprites/, emoticons/
+├─ BunsikTycoon/resources/ ← fonts/, food/, sprites/, emoticons/, sounds/
 ├─ BunsikTycoon/test/  ← 자동 테스트(`~Test` 클래스, CI에서 모두 실행)
 ├─ .github/workflows/ci.yml ← PR과 main 병합 시 빌드, 테스트
 ├─ docs/               ← screenshots/final/ 제출 화면, 이전 시안과 비교 자료
@@ -580,7 +580,7 @@ C는 클라이언트, S는 서버입니다. 아래는 **메시지 이름을 뺀 
 - 테이블은 4~6개의 `상태:메뉴:인내심:골드:외형`을 쉼표로 잇습니다. `EMPTY → WAITING_ORDER → WAITING_FOOD → EATING → DIRTY` 순이고 메뉴는 음식 대기·식사 중에만 보이며 그 외에는 `-`입니다. 인내심은 주문·음식 대기 중 0~1000(천분율), 그 외 −1입니다. 외형은 0~23이며 손님이 없으면 0입니다.
 - 대기줄은 최대 3명의 `인내심:외형`입니다. `STORE_INFO`의 두 유형 목록도 같은 위치 순으로 일반 0(빈자리 포함), VIP 1, 느긋함 2를 쉼표로 잇습니다. 빈 줄은 두 메시지 모두 `-`입니다.
 - `STATE`의 다녀간 수는 식사를 마쳤거나 화가 나서 떠난 손님 수, 판매 수는 서빙한 수입니다. 만족도는 평가 전 −1입니다. `StoreSnapshot`은 예전 15필드도 읽지만 현재 송신은 14필드입니다.
-- `EFFECT`의 값은 `GOLD` 획득액, `PENALTY` 실제 차감액, `STAGE` 단계, `ANGRY` 0, `ORDER`·`SERVE` 테이블 번호(1부터), `COMBO` 연속 횟수(2부터), `BUY` 구매액입니다.
+- `EFFECT`의 값은 `GOLD` 획득액, `PENALTY` 실제 차감액, `STAGE` 단계, `ANGRY` 0, `ORDER`·`SERVE` 테이블 번호(1부터), `BUY` 구매액입니다.
 - 채팅은 치환과 앞뒤 공백 제거 후 Java `String.length()` 기준 1~200입니다. 이모티콘은 `:smile:`, `:cry:`, `:heart:`, `:broken_heart:`, `:fire:`, `:trophy:`를 본문에 넣습니다. 클라이언트가 그림으로 바꾸며 PNG가 없으면 코드를 표시합니다.
 
 **전송 예시** · 각 줄은 독립된 메시지입니다. 처음 네 줄은 입장 과정, 다음 두 줄은 빈 식당 상태, 나머지는 영업 중 서로 다른 시점의 예입니다.
@@ -655,7 +655,7 @@ GAME_OVER|-2|1|주흔:84:21:742:25
 - [x] **조리대 강조 (#67, 차민 cm)** · 빈손일 때 가까운 조리대 표시. 음식과 강조 테두리 순서는 #69에서 조정
 - [x] **단일 PC 검증** · Windows, JDK 21에서 `build-jar.cmd`와 `verify-game.cmd`(기반 검사 포함 9개) 성공. 별도로 `test/`의 `*Test.java` 전체 21개를 컴파일해 실행했고 모두 통과했습니다. 실행 스크립트로 두 창을 열고, 같은 PC에서 JAR의 게임 화면과 서버를 연결해 1P·2P 진입과 채팅 수신을 확인했습니다.
 - [ ] 두 노트북에서 전체 영업과 재경기, 한글 입력기와 연결 끊김 확인(9-3)
-- [ ] 효과음과 배경음 선정·패키징. 재생 코드와 설정 창은 있지만 기본 배포본에 `sounds/*.wav`가 없습니다.
+- [x] **효과음과 배경 음악 (#70, 차민 cm)** · 효과음 12종, 시작 화면, 경쟁 대기실, 게임 1단계, 게임 2단계 이상, 결과 화면 배경 음악 5곡. JAR에 `sounds/*.wav` 포함
 - [ ] 팀원별 시연 영상 준비
 
 <details>
@@ -731,7 +731,7 @@ GAME_OVER|-2|1|주흔:84:21:742:25
 | 이름 | 담당 |
 |---|---|
 | 이주흔 | 공통 메시지·설정, 클라이언트 화면·조작, 게임 중 채팅·이모티콘, A9 그래픽 리소스, 조리대 판정·식당 도트·메뉴 일러스트, A10 패키징·문서 |
-| 문차민 | 게임 서버·방·영업 규칙, 난이도·상점 연동, 서버 로그·관리 명령과 이동 검증, 조리대 강조·콤보·기록·소리 설정 |
+| 문차민 | 게임 서버·방·영업 규칙, 난이도·상점 연동, 서버 로그·관리 명령과 이동 검증, 조리대 강조·콤보·기록·소리 설정, 효과음과 배경 음악 |
 
 초기 역할은 주흔이 공통 규약과 클라이언트, 차민이 서버와 영업 규칙을 맡는 방식이었습니다. 이후에는 상점과 손님 유형처럼 양쪽에서 함께 쓰는 정보와 표시를 맞췄습니다. 위 표는 주 담당 기준입니다.
 
@@ -742,11 +742,6 @@ GAME_OVER|-2|1|주흔:84:21:742:25
 
 | 자료 | 출처 | 사용 위치 |
 |---|---|---|
-| 효과음 11종 | [512 Sound Effects (8-bit style)](https://opengameart.org/content/512-sound-effects-8-bit-style), Juhani Junkala, CC0 | `BunsikTycoon/resources/sounds/` 골드 획득, 주문 받기, 서빙, 화난 손님, 단계 상승, 카운트다운, 1P 게임 완료, 2P 승리, 2P 패배, 버튼, 상점 구매 |
-| 음식 폐기 효과음 | [100 CC0 metal and wood SFX](https://opengameart.org/node/85875), CC0. OGG를 모노 PCM WAV로 변환 | `BunsikTycoon/resources/sounds/penalty.wav` |
-| 배경 음악 3곡 | [Chiptune Adventures](https://opengameart.org/content/4-chiptunes-adventure), Juhani Junkala, CC0. 모노 22kHz WAV로 변환 | 경쟁 대기실 `bgm-lobby.wav`, 게임 1단계 `bgm-stage1.wav`, 게임 2단계 이상 `bgm-stage2.wav` |
-| 배경 음악 | [Overworld Theme](https://opengameart.org/content/overworld-theme-0), CC0. 모노 22kHz WAV로 변환 | 시작 화면 `bgm-title.wav` |
-| 배경 음악 | [Flowerbed Fields (Loop)](https://opengameart.org/content/flowerbed-fields-loop), CC0. 모노 22kHz WAV로 변환 | 결과 화면 `bgm-result.wav` |
 | 메뉴판 전용 일러스트 5종 | 기존 분식왕 음식과 시안을 참고해 OpenAI 이미지 생성 도구로 새로 제작한 투명 PNG | `BunsikTycoon/resources/food/illustration/` · 기본 메뉴판에서만 사용. 이전 도트 메뉴판은 대체 그림으로 보존 |
 | 음식 도트 25장 | 프로젝트 직접 제작. 외부 팩 미사용. [무료판 검토 기록](docs/food-design-preview.html) | 기본 게임의 `BunsikTycoon/resources/food/{station,menu,icon,hand,serving}/`. 기존 5장은 이전 디자인 및 누락 시 대체용 |
 | 기본 식당 도트 | 바닥·벽·조리대는 프로젝트에서 Java2D로 그린 그림 | [캐릭터·가구·음식 변경 내역](docs/downtown-interior-preview/) |
@@ -756,6 +751,16 @@ GAME_OVER|-2|1|주흔:84:21:742:25
 | 요리사·테이블·의자·표정별 손님·손님 다리 PNG | `food-pixel-dosmyungjo-kitchen-v2.png`의 색·시점·픽셀 윤곽을 참고하여 프로젝트 작업 중 Java2D 픽셀 도형으로 개별 제작. 합성 시안을 자르지 않음 | `BunsikTycoon/resources/sprites/`의 `chef-pixel.png`, `table-pixel.png`, `chair-pixel.png`, `customer-*.png` |
 | 싱크대·쓰레기통 PNG | 프로젝트 작업 중 생성된 `docs/food-layout-preview/food-layout-assets/`의 개별 PNG를 실행 리소스로 복사 | `BunsikTycoon/resources/sprites/sink-pixel-wide.png`, `trash-pixel.png` |
 | 채팅 이모티콘 6종 | 기존 제작 기록상 프로젝트 자체 제작 | `emoticons/`의 PNG와 `Emoticons.java` |
+
+**소리 출처와 사용 위치** · 효과음과 배경 음악은 모두 CC0 자료이고 `BunsikTycoon/resources/sounds/`에 있습니다. 콤보와 요리 완료에는 효과음이 없습니다. 결과 화면 음악은 승패 효과음 뒤에 들리도록 무음에서 3초 동안 커집니다.
+
+| 자료 | 출처 | 사용 위치 |
+|---|---|---|
+| 효과음 11종 | [512 Sound Effects (8-bit style)](https://opengameart.org/content/512-sound-effects-8-bit-style), Juhani Junkala, CC0 | `BunsikTycoon/resources/sounds/` 골드 획득, 주문 받기, 서빙, 화난 손님, 단계 상승, 카운트다운, 1P 게임 완료, 2P 승리, 2P 패배, 버튼, 상점 구매 |
+| 음식 폐기 효과음 | [100 CC0 metal and wood SFX](https://opengameart.org/node/85875), CC0. OGG를 모노 PCM WAV로 변환 | `BunsikTycoon/resources/sounds/penalty.wav` |
+| 배경 음악 3곡 | [Chiptune Adventures](https://opengameart.org/content/4-chiptunes-adventure), Juhani Junkala, CC0. 모노 22kHz WAV로 변환 | 경쟁 대기실 `bgm-lobby.wav`, 게임 1단계 `bgm-stage1.wav`, 게임 2단계 이상 `bgm-stage2.wav` |
+| 배경 음악 | [Overworld Theme](https://opengameart.org/content/overworld-theme-0), CC0. 모노 22kHz WAV로 변환 | 시작 화면 `bgm-title.wav` |
+| 배경 음악 | [Flowerbed Fields (Loop)](https://opengameart.org/content/flowerbed-fields-loop), CC0. 모노 22kHz WAV로 변환 | 결과 화면 `bgm-result.wav` |
 
 기본 화면은 `Sprites.java`에서 셰프와 손님의 방향·걸음·표정을 도트로 그립니다. 테이블과 의자 PNG에 테이블 그림을 더하며, 싱크대와 쓰레기통도 코드로 그립니다. `sprites/`의 캐릭터와 설비 PNG는 이전 스타일의 그리기 경로에도 남아 있습니다. `bunsik.downtown`에 직접 ZIP 경로를 지정한 시안은 기본 화면과 구분합니다.
 
