@@ -666,6 +666,11 @@ STORE_INFO | 슬롯 | 단계(1~3) | 테이블별 VIP(0/1 쉼표) | 대기줄 VIP
 
 | 자료 | 출처 | 사용 위치 |
 |---|---|---|
+| 효과음 11종 | [512 Sound Effects (8-bit style)](https://opengameart.org/content/512-sound-effects-8-bit-style), Juhani Junkala, CC0 | `BunsikTycoon/resources/sounds/` 골드 획득, 주문 받기, 서빙, 화난 손님, 단계 상승, 카운트다운, 1P 게임 완료, 2P 승리, 2P 패배, 버튼, 상점 구매 |
+| 음식 폐기 효과음 | [100 CC0 metal and wood SFX](https://opengameart.org/node/85875), CC0. OGG를 모노 PCM WAV로 변환 | `BunsikTycoon/resources/sounds/penalty.wav` |
+| 배경 음악 3곡 | [Chiptune Adventures](https://opengameart.org/content/4-chiptunes-adventure), Juhani Junkala, CC0. 모노 22kHz WAV로 변환 | 경쟁 대기실 `bgm-lobby.wav`, 게임 1단계 `bgm-stage1.wav`, 게임 2단계 이상 `bgm-stage2.wav` |
+| 배경 음악 | [Overworld Theme](https://opengameart.org/content/overworld-theme-0), CC0. 모노 22kHz WAV로 변환 | 시작 화면 `bgm-title.wav` |
+| 배경 음악 | [Flowerbed Fields (Loop)](https://opengameart.org/content/flowerbed-fields-loop), CC0. 모노 22kHz WAV로 변환 | 결과 화면 `bgm-result.wav` |
 | 메뉴판 전용 일러스트 5종 | 기존 분식왕 음식과 시안을 참고해 OpenAI 이미지 생성 도구로 새로 제작한 투명 PNG | `BunsikTycoon/resources/food/illustration/` · 기본 메뉴판에서만 사용. 이전 도트 메뉴판은 대체 그림으로 보존 |
 | 음식 도트 25장 | 프로젝트 직접 제작. 외부 팩 미사용. [무료판 검토 기록](docs/food-design-preview.html) | 기본 게임의 `BunsikTycoon/resources/food/{station,menu,icon,hand,serving}/`. 기존 5장은 이전 디자인 및 누락 시 대체용 |
 | 기본 식당 도트 | 프로젝트 직접 제작, 기존 음식 5종을 실행 중 축소해 재사용 | [캐릭터·가구·음식 변경 내역](docs/downtown-interior-preview/) |
