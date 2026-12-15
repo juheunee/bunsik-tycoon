@@ -12,3 +12,4 @@ out/
 *.iml
 .vscode/
 logs/
+records/

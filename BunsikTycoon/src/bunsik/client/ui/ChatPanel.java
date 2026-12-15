@@ -11,7 +11,6 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.Image;
-import java.awt.Rectangle;
 import java.awt.event.InputMethodEvent;
 import java.awt.event.InputMethodListener;
 import java.awt.event.FocusAdapter;
@@ -21,7 +20,6 @@ import java.awt.event.KeyEvent;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import javax.swing.*;
-import javax.swing.plaf.basic.BasicScrollBarUI;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
@@ -67,7 +65,7 @@ public final class ChatPanel extends JPanel {
         scroll.getViewport().setOpaque(false);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        styleScrollBar(scroll.getVerticalScrollBar());
+        UiKit.thinScrollBar(scroll.getVerticalScrollBar());
         add(scroll, BorderLayout.CENTER);
         JPanel controls = new JPanel(new BorderLayout(4, 3));
         controls.setOpaque(false);
@@ -174,31 +172,6 @@ public final class ChatPanel extends JPanel {
         choices.setVisible(visible);
         revalidate();
         repaint();
-    }
-
-    // 화살표 없는 얇은 갈색 스크롤바
-    private static void styleScrollBar(JScrollBar bar) {
-        bar.setOpaque(false);
-        bar.setPreferredSize(new Dimension(8, 0));
-        bar.setUI(new BasicScrollBarUI() {
-            @Override protected JButton createDecreaseButton(int orientation) { return hiddenButton(); }
-            @Override protected JButton createIncreaseButton(int orientation) { return hiddenButton(); }
-            @Override protected void paintTrack(Graphics g, JComponent c, Rectangle r) {
-                g.setColor(new Color(LINE.getRed(), LINE.getGreen(), LINE.getBlue(), 90));
-                g.fillRoundRect(r.x + 2, r.y, 4, r.height, 4, 4);
-            }
-            @Override protected void paintThumb(Graphics g, JComponent c, Rectangle r) {
-                if (r.isEmpty()) return;
-                g.setColor(BROWN);
-                g.fillRoundRect(r.x, r.y, 8, r.height, 8, 8);
-            }
-        });
-    }
-
-    private static JButton hiddenButton() {
-        JButton button = new JButton();
-        button.setPreferredSize(new Dimension(0, 0));
-        return button;
     }
 
     // 흰 바탕 둥근 이모티콘 버튼 (마우스를 올리면 연한 노랑)
