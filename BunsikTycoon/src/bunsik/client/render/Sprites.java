@@ -311,6 +311,24 @@ public final class Sprites {
         g.dispose();
         return scaled;
     }
+    private static void menuIllustration(Graphics2D source, Menu menu, int cx) {
+        var art = image("/food/illustration/" + menu.name().toLowerCase(Locale.ROOT) + ".png");
+        if (art.isEmpty()) {
+            foodArt(source,menu,"menu",cx-33,9,66,39);
+            return;
+        }
+        var food = art.get();
+        // 가격표 바로 위에 접시를 맞추고, 큰 원본은 두 배 해상도까지 한 번만 축소한다.
+        int width = Math.min(70, Math.round(39f * food.getWidth() / food.getHeight()));
+        int height = Math.round((float)width * food.getHeight() / food.getWidth());
+        var scaled = scaledFood.computeIfAbsent("illustration:"+menu.name(), unused ->
+                scaledFoodArt(food,new Rectangle(0,0,food.getWidth(),food.getHeight()),width*2,height*2));
+        Graphics2D g = (Graphics2D)source.create();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.drawImage(scaled,cx-width/2,49-height,width,height,null);
+        g.dispose();
+    }
+
     /** 식당 상단 간판. 메뉴판 높이와 식당의 게임 좌표는 그대로 둔다. */
     static void storeHeader(Graphics2D g, boolean clipPattern) {
         Graphics2D pattern = (Graphics2D)g.create();
@@ -326,7 +344,7 @@ public final class Sprites {
         for(Menu menu:Menu.values()){
             int cx=PIXELS?187+i*77:184+i*70;
             if(PIXELS){
-                foodArt(g,menu,"menu",cx-33,9,66,39);
+                menuIllustration(g,menu,cx);
                 g.setColor(i%2==0?new Color(255,224,112):new Color(255,206,183));
                 g.fillRect(cx-37,49,74,12);
             }else{
