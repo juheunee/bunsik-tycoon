@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>분식왕 · 메뉴판 3종 비교</title>
+<style>
+@font-face{font-family:DOS;src:url('../BunsikTycoon/resources/fonts/DOSMyungjo.ttf')}
+*{box-sizing:border-box}
+body{margin:0;background:#fff5de;color:#46261f;font:16px/1.55 system-ui,sans-serif}
+header{background:#ca3123;color:white;border-bottom:7px solid #ffcb43}
+main,header div{max-width:1540px;padding:22px 3%;margin:auto}
+h1,h2,h3{font-family:DOS,monospace;margin:0}h1{color:#ffde66;font-size:clamp(24px,3vw,36px)}
+h2{margin:18px 0 10px}p{margin:6px 0}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+figure{margin:0;text-align:center;border:2px solid #66352c;border-radius:10px;overflow:hidden;background:#fffbef}
+figcaption{background:#ffe2ab;font-weight:bold;padding:8px}figure:last-child figcaption{background:#ffcb43}
+img{display:block;width:100%}a{color:inherit}
+.strip{overflow:hidden;aspect-ratio:660/72;position:relative}
+.strip img{position:absolute;width:181.8182%;left:-40%;top:-144.4444%}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+button{border:2px solid #66352c;border-radius:7px;background:#fff;color:inherit;font:inherit;font-weight:bold;padding:7px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#c43324;color:white}
+.dish{height:clamp(120px,19vw,314px);display:flex;align-items:center;justify-content:center}
+.dish img{width:94%;height:94%;object-fit:contain}
+.pixel{image-rendering:pixelated}
+.full{max-width:1200px;margin:12px auto 0;display:block}
+small{display:block;margin:8px 0;color:#84523e}
+@media(max-width:700px){.trio{gap:4px}figcaption{font-size:12px;padding:6px 1px}.dish{height:92px}figure{border-width:1px}button{padding:5px 8px}}
+</style>
+<header><div><h1>분식왕 · 메뉴판 3종 비교</h1><p>기존 일러스트부터 새 접시까지, 같은 다섯 메뉴를 비교해 보세요.</p></div></header>
+<main>
+<h2>게임 속 메뉴판</h2>
+<div id="boards" class="trio"></div>
+<small>1200 × 700 게임 캡처에서 같은 영역을 표시합니다. 메뉴판을 누르면 전체 화면이 열립니다.</small>
+<h2>메뉴별 확대</h2>
+<nav id="foods" aria-label="음식"></nav>
+<div class="trio" id="plates"></div>
+<small>그림을 누르면 게임 리소스의 투명 PNG 원본이 열립니다. A는 원본의 투명 여백을 포함합니다.</small>
+<h2>전체 화면 전환</h2>
+<nav id="screens" aria-label="버전"></nav>
+<img class="full" id="scene" alt="게임 화면">
+<p>A는 디자인 변경 전, B와 C는 같은 가게와 조리 상태입니다. B에서 C로 바뀐 곳은 메뉴판 음식 영역뿐입니다.</p>
+<p>제작 · C는 프로젝트의 기존 음식과 시안을 참고해 OpenAI 이미지 생성 도구로 새로 그린 메뉴판 전용 PNG입니다.</p>
+</main>
+<script>
+const versions=[
+ ['A · 기존','downtown-interior-preview/before.png',''],
+ ['B · 픽셀아트','food-design-game.png','menu/'],
+ ['C · 새 일러스트','menu-illustration-game.png','illustration/']
+];
+const foods=[['떡볶이','tteokbokki'],['김밥','gimbap'],['순대','sundae'],['모둠튀김','twigim'],['어묵','eomuk']];
+const root='../BunsikTycoon/resources/food/';
+function cards(target,food){
+ document.getElementById(target).innerHTML=versions.map(([name,screen,folder],i)=>{
+   const file=food?root+folder+food[1]+'.png':screen;
+   return '<figure><figcaption>'+name+'</figcaption><a href="'+file+'" class="'+(food?'dish':'strip')+'" style="'+(food?'':'display:block')+'"><img class="'+(i===1&&food?'pixel':'')+'" alt="'+name+' '+(food?food[0]:'메뉴판')+'" src="'+file+'"></a></figure>';
+ }).join('');
+}
+function options(id,items,start,choose){
+ const nav=document.getElementById(id);
+ items.forEach(item=>{
+   const button=document.createElement('button');
+   button.textContent=item[0];
+   button.onclick=()=>{
+     for(const b of nav.children)b.setAttribute('aria-pressed',String(b===button));
+     choose(item);
+   };
+   nav.append(button);
+ });
+ nav.children[start].click();
+}
+cards('boards');
+options('foods',foods,0,item=>cards('plates',item));
+options('screens',versions,2,([name,file])=>{
+ const scene=document.getElementById('scene');
+ scene.src=file;
+ scene.alt=name+' 게임 화면';
+});
+</script>
+</html>
