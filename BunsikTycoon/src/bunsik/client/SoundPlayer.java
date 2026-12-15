@@ -29,9 +29,9 @@ public final class SoundPlayer {
 
     /**
      * 배경 음악 종류 (파일 이름: bgm-소문자 이름, 예: TITLE → /sounds/bgm-title.wav)
-     * 시작 화면, 경쟁 대기실, 게임 1단계, 게임 2단계 이상, 결과 화면 순
+     * 시작 화면, 경쟁 대기실, 게임 1단계, 2단계, 3단계, 결과 화면 순
      */
-    public enum Bgm { TITLE, LOBBY, STAGE1, STAGE2, RESULT }
+    public enum Bgm { TITLE, LOBBY, STAGE1, STAGE2, STAGE3, RESULT }
 
     private record Sound(AudioFormat format, byte[] data) { }
 
