@@ -49,6 +49,10 @@ public final class GameFrame extends JFrame {
         game.bind("P",false,()->{if(playerCount==1&&phase==Phase.PLAYING)send(new Message(MessageType.PAUSE,!paused));});
         // 골드 상점 열기와 닫기 (영업 중에만)
         game.bind("B",false,()->{if(phase==Phase.PLAYING)toggleShop();});
+        // 상점이 열려 있을 때 숫자 키 1, 2, 3으로 이동 속도, 요리 속도, 테이블 강화
+        for (UpgradeType type : UpgradeType.values()) {
+            game.bind(String.valueOf(type.ordinal() + 1),false,()->{if(phase==Phase.PLAYING&&shop!=null&&shop.isVisible())shop.press(type);});
+        }
         startTimeout.setRepeats(false);
         readyTimeout.setRepeats(false);
         title=new TitlePanel(this::connect,preview ? ()->preview("식당") : null,this::showHelp);

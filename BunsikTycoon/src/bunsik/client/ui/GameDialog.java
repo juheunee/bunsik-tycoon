@@ -15,7 +15,7 @@ final class GameDialog extends JDialog {
     private static final Color SUB=new Color(133,87,52), ROW=new Color(250,240,220);
 
     // 조작 탭: 키(| 로 여러 개) → 동작
-    private static final String[][] CONTROLS={{"방향키|WASD","이동"},{"SPACE","주문 받기, 집기, 서빙, 치우기"},{"B","골드 상점"},
+    private static final String[][] CONTROLS={{"방향키|WASD","이동"},{"SPACE","주문 받기, 집기, 서빙, 치우기"},{"B","골드 상점 열기, 닫기"},{"1|2|3","상점이 열려 있을 때 강화"},
             {"P","일시정지 (1P)"},{"H","상대 식당 보기 (2P)"},{"Enter","채팅 (2P)"},{"ESC","나가기"}};
 
     // 손님과 점수 탭: 그림, 이름, 설명 (수치는 설정값에서 가져옴)
@@ -33,7 +33,7 @@ final class GameDialog extends JDialog {
     private void paintHelp(Graphics2D g) {
         if (!rulesTab) {
             for(int i=0;i<CONTROLS.length;i++){
-                int y=130+i*50;
+                int y=130+i*46;
                 Sprites.rounded(g,36,y,488,42,10,i%2==0?Color.WHITE:ROW,null);
                 int x=50;
                 for(String k:CONTROLS[i][0].split("\\|"))x=keyCap(g,k,x,y+9);
