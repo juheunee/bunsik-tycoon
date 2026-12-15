@@ -24,6 +24,12 @@ public final class GameResourceTest {
                     "pixel sprite in expected classpath state: "+name);
         check(Sprites.image("/sprites/absent.png").isEmpty(), "missing image is safe");
         for (Menu menu : Menu.values()) {
+            for (String use : List.of("station","menu","icon","hand","serving")) {
+                var path = "/food/"+use+"/"+menu.name().toLowerCase(Locale.ROOT)+".png";
+                var art = Sprites.image(path);
+                check(missing ? art.isEmpty() : art.isPresent() && art.get().getColorModel().hasAlpha()
+                        && (art.get().getRGB(0,0) >>> 24)==0, "transparent artwork: "+path);
+            }
             var food = Sprites.image("/food/" + menu.name().toLowerCase(Locale.ROOT) + ".png");
             check(missing ? food.isEmpty() : food.isPresent() && food.get().getColorModel().hasAlpha()
                     && food.get().getWidth() > 0 && food.get().getHeight() > 0,
