@@ -10,6 +10,7 @@ import java.awt.*;
 import java.awt.event.*;
 import javax.swing.*;
 
+// 서버 메시지에 따라 시작 화면, 대기실, 게임, 결과 화면을 전환한다.
 public final class GameFrame extends JFrame {
     private final TitlePanel title;
     private final GamePanel game;
@@ -84,6 +85,7 @@ public final class GameFrame extends JFrame {
         });
         if(preview)preview("식당");
     }
+    // 이전 접속의 입력과 두 식당의 상태를 지운 뒤 새 게임에 접속한다.
     private void connect(TitlePanel.Connection settings) {
         if (phase != Phase.IDLE && phase != Phase.RESULT) return;
         disconnect();
@@ -106,6 +108,7 @@ public final class GameFrame extends JFrame {
         game.notice("");
         title.status("서버 연결 중…");
         show(title);
+        // 이전 연결에서 EDT에 남겨 둔 메시지와 종료 알림은 세션 번호로 걸러 낸다.
         int current = session;
         try {
             network = new NetworkClient(
@@ -125,6 +128,7 @@ public final class GameFrame extends JFrame {
         }
     }
 
+    // 2P 채팅은 게임 조작이 막힌 대기실과 카운트다운 중에도 보낼 수 있다.
     private void sendChat(Message message) {
         if (!preview && network != null && isVersus()
                 && (phase == Phase.LOBBY || phase == Phase.COUNTDOWN
@@ -163,12 +167,14 @@ public final class GameFrame extends JFrame {
             activeDialog = null;
             if (onGame) game.setDialogOpen(false);
             updateInput();
+            // 창이 열린 동안 결과 화면으로 넘어갔다면 게임에 포커스를 돌려주지 않는다.
             if (getContentPane() == game) game.requestFocusInWindow();
         }
     }
 
     private void confirmExit() {
         if (activeDialog != null || getContentPane() != game) return;
+        // 진행 중인 1P 게임만 잠시 멈춘다. 2P에서는 상대가 계속 플레이한다.
         boolean pauseForDialog = !preview && playerCount == 1 && phase == Phase.PLAYING && !paused;
         // 1P는 나가기 확인 창이 떠 있는 동안 음소거, 계속하기나 나가기로 창이 닫히면 되돌림
         boolean silence = playerCount == 1;
@@ -184,6 +190,7 @@ public final class GameFrame extends JFrame {
             activeDialog = null;
             game.setDialogOpen(false);
             if (silence) SoundPlayer.setSilenced(false);
+            // 이 확인창 때문에 멈춘 경우에만 재개해 기존 일시정지를 유지한다.
             if (pauseForDialog && phase == Phase.PLAYING) send(new Message(MessageType.PAUSE,false));
             updateInput();
         }
@@ -215,6 +222,7 @@ public final class GameFrame extends JFrame {
         game.setPaused(value);
     }
 
+    // EDT에서 서버 메시지의 종류와 현재 진행 단계에 맞춰 화면을 갱신한다.
     private void onMessage(Message m) {
         if (phase == Phase.IDLE) return;
         try {
@@ -292,6 +300,7 @@ public final class GameFrame extends JFrame {
                 case STATE -> {
                     if (phase != Phase.COUNTDOWN && phase != Phase.PLAYING && phase != Phase.ENDING) return;
                     var state = StoreSnapshot.fromMessage(m);
+                    // 2P에서는 슬롯으로 두 식당을 구분하고 내 식당의 STATE로만 시작 여부를 판단한다.
                     if (state.slot() != slot) {
                         if (playerCount == 2) game.opponent(state);
                         return;
@@ -382,6 +391,7 @@ public final class GameFrame extends JFrame {
                 outcome, opponent, versus && opponentLeft));
     }
 
+    // 카운트다운이 끝나고 내 식당의 첫 STATE까지 받아야 조작할 수 있다.
     private void beginIfReady() {
         if (phase != Phase.COUNTDOWN || !countdownFinished || !hasState) return;
         startTimeout.stop();
@@ -394,6 +404,7 @@ public final class GameFrame extends JFrame {
         updateInput();
     }
 
+    // 시간이 0이 되면 입력을 막고 서버가 보낸 GAME_OVER로 결과를 표시한다.
     private void waitForResult() {
         phase = Phase.ENDING;
         game.notice("서버의 영업 종료 결과를 기다립니다.");
@@ -404,6 +415,7 @@ public final class GameFrame extends JFrame {
         return connection != null && "VERSUS".equals(connection.mode());
     }
 
+    // 1P는 다시 접속하고 2P는 기존 연결로 대기실에 돌아간다.
     private void retry() {
         if (preview) {
             preview("식당");
@@ -413,6 +425,7 @@ public final class GameFrame extends JFrame {
         }
     }
 
+    // 같은 채팅 패널을 대기실로 옮겨 이전 대화를 유지한다.
     private void openLobby() {
         phase = Phase.LOBBY;
         game.setChatPanel(null);
@@ -445,6 +458,7 @@ public final class GameFrame extends JFrame {
         show(title);
     }
 
+    // 이전 접속의 알림을 무시하도록 세션 번호를 바꾸고 대기실과 채팅을 비운다.
     private void disconnect() {
         if (activeDialog != null) activeDialog.dispose();
         session++;

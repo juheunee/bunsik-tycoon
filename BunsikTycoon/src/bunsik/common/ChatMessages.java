@@ -1,6 +1,6 @@
 package bunsik.common;
 
-/** CHAT의 방향별 필드 검사와 생성을 한곳에서 처리한다. */
+/** 클라이언트가 보내는 CHAT에는 본문만, 서버가 전달하는 CHAT에는 접속 번호와 닉네임도 들어간다. */
 public final class ChatMessages {
     public static final int MAX_TEXT_LENGTH = 200;
 
@@ -15,6 +15,7 @@ public final class ChatMessages {
         return checkedText(message.get(0));
     }
 
+    // 발신자 정보는 채팅 본문과 별도로 서버가 확인한 값을 붙인다.
     public static Message broadcast(int id, String nickname, Message request) {
         if (id < 0 || nickname == null || nickname.isBlank()) {
             throw new IllegalArgumentException("Invalid chat sender");

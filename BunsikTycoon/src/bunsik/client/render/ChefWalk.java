@@ -14,6 +14,7 @@ public final class ChefWalk {
         int dx = nextX - x, dy = nextY - y;
         x = nextX;
         y = nextY;
+        // 처음 표시하거나 위치가 크게 바뀌면 그 거리를 걸음 수에 넣지 않는다.
         if (!initialized || Math.hypot(dx,dy) > 80) {
             initialized = true;
             facing = Facing.FRONT;

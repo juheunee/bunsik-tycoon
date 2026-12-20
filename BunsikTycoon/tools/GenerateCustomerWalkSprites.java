@@ -7,7 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.imageio.ImageIO;
 
-/** Original transparent leg poses that fit the existing Java2D customer drawing. */
+/** 손님 그림에 겹쳐 쓸 걷기 동작별 다리 이미지를 만든다. */
 public final class GenerateCustomerWalkSprites {
     public static void main(String[] args) throws Exception {
         Path output = Path.of("BunsikTycoon/resources/sprites");

@@ -7,7 +7,7 @@ import bunsik.common.StoreSnapshot;
 
 import java.awt.Graphics2D;
 
-/** 조리대별 상태와 주방 상호작용 위치를 표시한다. */
+/** 메뉴별 조리 상태와 음식 폐기 위치, 설거지통을 주방에 표시한다. */
 final class KitchenOverlay {
     private KitchenOverlay() { }
 
@@ -21,6 +21,7 @@ final class KitchenOverlay {
         else Sprites.downtownKitchen(g, interior);
         for (var station : StoreLayout.COOK_STATIONS) {
             var menu = station.menu();
+            // null은 빈 조리대, 양수는 남은 조리 시간, 0은 조리 완료를 뜻한다.
             Long remaining = state.stations().get(menu);
             Sprites.cookStation(g, station, remaining, station == selected);
         }

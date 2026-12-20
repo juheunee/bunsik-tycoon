@@ -8,6 +8,7 @@ import java.awt.*;
 import java.util.List;
 import javax.swing.*;
 
+// 영업 결과를 보여 주고 1P 재시작이나 2P 대기실 복귀를 안내한다.
 public final class ResultPanel extends JPanel {
     public record Score(String nickname,int satisfaction,int sales,int gold,int customers) { }
     private List<Score> scores=List.of();
@@ -19,6 +20,7 @@ public final class ResultPanel extends JPanel {
     public ResultPanel(Runnable onRetry,Runnable onHome){
         setLayout(null);retry=UiKit.button("다시 하기",Sprites.RED,onRetry);home=UiKit.button("처음 화면으로",new Color(122,83,56),onHome);add(retry);add(home);
     }
+    // GAME_OVER의 인원과 점수 항목을 검사하고 슬롯 순서대로 결과를 저장한다.
     public void showResult(Message message,int slot){
         if(message.type()!=MessageType.GAME_OVER)throw new IllegalArgumentException("Expected GAME_OVER");
         int count=message.getInt(1),win=message.getInt(0);

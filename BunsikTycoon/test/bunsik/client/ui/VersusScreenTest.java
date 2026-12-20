@@ -20,6 +20,7 @@ import javax.swing.JButton;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
+// 모의 서버와 실제 서버를 이용해 두 플레이어의 대기실과 경기 화면 전환을 검사한다.
 public final class VersusScreenTest {
     public static void main(String[] args) throws Exception {
         if (args.length == 1 && args[0].equals("--real")) {
@@ -235,7 +236,7 @@ public final class VersusScreenTest {
         try {
             throw new AssertionError("unexpected command: " + readClientCommand(in));
         } catch (SocketTimeoutException expected) {
-            // The connection remains open, with no commands in this phase.
+            // 이 구간에서는 연결을 유지하되 명령은 오지 않아야 한다.
         } finally {
             socket.setSoTimeout(5000);
         }

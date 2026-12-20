@@ -8,7 +8,7 @@ import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.util.Locale;
 
-/** 프로젝트 픽셀 리소스와 누락 시 Java2D 대체 그림. */
+/** 식당과 인물, 음식 그림을 불러오고 이미지가 없을 때 쓸 기본 그림도 그린다. */
 public final class Sprites {
     private Sprites() { }
     private static final boolean PIXELS = !Boolean.getBoolean("bunsik.classic")
@@ -148,6 +148,7 @@ public final class Sprites {
         else foodArt(g,menu,"hand",x-18,y-12,36,24);
     }
 
+    // 용도별 음식 그림이 없으면 메뉴판에 쓰는 그림으로 대신한다.
     private static void foodArt(Graphics2D source, Menu menu, String use, int x,int y,int w,int h) {
         var art=image("/food/"+use+"/"+menu.name().toLowerCase(Locale.ROOT)+".png");
         if(art.isEmpty()){
@@ -160,6 +161,7 @@ public final class Sprites {
         g.dispose();
     }
     private static final Font PIXEL_FONT = loadFont();
+    // DOS명조를 읽지 못하면 맑은 고딕을 사용한다.
     private static Font loadFont() {
         try (InputStream in = Sprites.class.getResourceAsStream("/fonts/DOSMyungjo.ttf")) {
             if (in == null) return new Font("Malgun Gothic", Font.PLAIN, 12);
@@ -177,7 +179,7 @@ public final class Sprites {
     private static final java.util.Map<Menu,Rectangle> foodBounds = new java.util.EnumMap<>(Menu.class);
     private static final java.util.Map<String,BufferedImage> scaledFood = new java.util.HashMap<>();
     private static final BufferedImage EMPTY_DISH = emptyDishArt();
-    /** 준비된 클래스패스 리소스만 읽는다. 없거나 손상됐으면 도형 렌더링을 유지한다. */
+    /** 같은 파일을 매번 읽지 않도록 이미지가 없는 경우도 경로별로 기억한다. */
     public static synchronized java.util.Optional<java.awt.image.BufferedImage> image(String path) {
         return images.computeIfAbsent(path, key -> {
             var resource = Sprites.class.getResource(key);
@@ -352,7 +354,7 @@ public final class Sprites {
         g.dispose();
     }
 
-    /** 식당 상단 간판. 메뉴판 높이와 식당의 게임 좌표는 그대로 둔다. */
+    /** 식당 상단에 간판과 차양을 그린다. */
     static void storeHeader(Graphics2D g, boolean clipPattern) {
         Graphics2D pattern = (Graphics2D)g.create();
         if (clipPattern) pattern.clipRect(0,0,StoreLayout.WIDTH,85);

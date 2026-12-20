@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import javax.swing.*;
 
+// 2P 대기실에 접속한 플레이어와 각자의 준비 상태를 표시한다.
 public final class LobbyPanel extends JPanel {
     private record Player(int id,String name,boolean ready) { }
     private List<Player> players=List.of();
@@ -31,6 +32,7 @@ public final class LobbyPanel extends JPanel {
     public void cornerButtons(Runnable onSound,Runnable onRecords) {
         sound=UiKit.soundButton(onSound);records=UiKit.recordButton(onRecords);add(sound);add(records);
     }
+    // 서버의 LOBBY 목록에서 내 준비 상태가 요청한 값으로 바뀌었는지 확인한다.
     public void update(Message m,int id){
         var list=new java.util.ArrayList<Player>();
         for(int i=0;i<m.size();i++){

@@ -10,6 +10,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.text.StyleConstants;
 
+// 이모티콘 버튼과 채팅 본문에 허용된 코드가 올바르게 표시되는지 검사한다.
 public final class EmoticonChatTest {
     public static void main(String[] args) throws Exception {
         FutureTask<Void> task = new FutureTask<>(() -> {

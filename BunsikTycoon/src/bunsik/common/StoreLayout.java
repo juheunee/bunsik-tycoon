@@ -72,6 +72,7 @@ public final class StoreLayout {
     }
 
     /** 조리대 왼쪽 벽에 붙은 요리사의 발 높이가 조리대 칸 높이 안이면 그 메뉴 (조리대 사이 빈 구간은 없음) */
+    // 주방 앞에서 요리사의 발이 어느 메뉴 칸에 들어가는지 확인한다.
     public static CookStation nearestStation(int x, int y) {
         if (x < KITCHEN_STAND_X) return null;
         int footY = y + CHEF_FOOT_OFFSET_Y;

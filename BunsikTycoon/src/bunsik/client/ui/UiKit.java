@@ -6,6 +6,7 @@ import bunsik.common.Menu;
 import java.awt.*;
 import javax.swing.*;
 
+// 여러 화면에서 쓰는 배경과 버튼의 모양을 통일한다.
 public final class UiKit {
     private UiKit() { }
     public static final Color CREAM=new Color(255,246,228), INK=Sprites.INK, ORANGE=new Color(249,140,26);

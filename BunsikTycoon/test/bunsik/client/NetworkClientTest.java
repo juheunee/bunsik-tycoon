@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.*;
 import javax.swing.SwingUtilities;
 
-/** 실제 소켓으로 새 클라이언트의 UTF-8·명령 전송·EDT 전달·EOF를 검증한다. */
+/** 실제 소켓으로 한글과 명령 순서, EDT에서의 수신 처리, 연결 종료를 검사한다. */
 public final class NetworkClientTest {
     public static void main(String[] args)throws Exception {
         failureAndRetry();

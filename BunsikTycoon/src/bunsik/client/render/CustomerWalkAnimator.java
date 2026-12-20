@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Visual transitions inferred from successive STATE snapshots; never changes game state. */
+/** 이전 STATE와 현재 STATE를 비교해 손님이 줄에서 좌석까지 걷는 경로를 계산한다. */
 public final class CustomerWalkAnimator {
     public enum Destination { QUEUE, TABLE }
     public record Visible(Destination destination, int index, int appearance,
@@ -28,6 +28,7 @@ public final class CustomerWalkAnimator {
     }
 
     public void observe(StoreSnapshot next, long nowMs) {
+        // 새 게임의 첫 화면에서는 이전 손님과 이어서 걷지 않도록 한다.
         if (previous == null || next.timeLeftMs() > previous.timeLeftMs() + 1000) {
             previous = next;
             walks = Map.of();

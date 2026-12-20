@@ -8,6 +8,7 @@ import java.nio.file.*;
 import java.util.Comparator;
 import java.util.stream.Stream;
 
+// 소켓으로 채팅 전송과 잘못된 메시지 처리를 검사한다.
 public final class ChatIntegrationTest {
     public static void main(String[] args) throws Exception {
         int port;

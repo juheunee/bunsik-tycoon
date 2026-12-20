@@ -1,6 +1,6 @@
 package bunsik.common;
 
-/** README 7-4와 SPEC 4에 정의된 메시지 종류. 값 순서는 해당 문서를 따른다. */
+/** 클라이언트와 서버가 메시지 첫 항목으로 주고받는 명령과 알림의 종류다. */
 public enum MessageType {
     HELLO, READY, MOVE, INTERACT, COOK, DISCARD, LEAVE,
     WELCOME, REJECT, LOBBY, START, COUNTDOWN, STATE,

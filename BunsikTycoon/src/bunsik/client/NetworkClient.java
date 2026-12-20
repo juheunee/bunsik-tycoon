@@ -30,6 +30,7 @@ public final class NetworkClient implements AutoCloseable {
     public void connect(AppConfig config, String nickname) {
         connect(config.serverHost(), config.serverPort(), config.connectTimeoutMs(), nickname, "SOLO");
     }
+    // 송신 스레드에서 소켓을 연결하고 닉네임과 게임 모드를 HELLO로 먼저 보낸다.
     public synchronized void connect(String host, int port, int timeoutMs, String nickname, String mode) {
         if (closed || started) throw new IllegalStateException("Connection already started or closed");
         if (host == null || host.isBlank() || port < 1 || port > 65535 || timeoutMs < 1
@@ -58,6 +59,7 @@ public final class NetworkClient implements AutoCloseable {
             } catch (IOException | IllegalArgumentException e) { fail("접속 실패: " + e.getMessage()); }
         });
     }
+    // 수신 스레드가 UTF-8로 한 줄씩 읽고, 화면 갱신은 invokeLater로 EDT에 맡긴다.
     private void read(Socket connection) {
         try (var input = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
@@ -71,6 +73,7 @@ public final class NetworkClient implements AutoCloseable {
             fail("서버 연결이 종료되었습니다.");
         } catch (IOException e) { fail("서버 연결이 끊겼습니다."); }
     }
+    // 여러 곳에서 보낸 명령이 섞이지 않도록 한 스레드에서 순서대로 쓴다.
     public void send(Message message) {
         if (closed || leaving) return;
         try { sender.execute(() -> {
@@ -78,7 +81,7 @@ public final class NetworkClient implements AutoCloseable {
             catch (IOException e) { fail("전송 실패"); }
         }); } catch (RejectedExecutionException ignored) { }
     }
-    /** Stop gameplay sends, then deliver LEAVE on the same writer before closing. */
+    /** 새 명령을 막고 기존 연결로 LEAVE 전송을 시도한 뒤 소켓을 닫는다. */
     public synchronized void leave() {
         if (closed || leaving) return;
         leaving = true;
@@ -87,7 +90,7 @@ public final class NetworkClient implements AutoCloseable {
                 try {
                     if (!closed && writer != null) write(new Message(MessageType.LEAVE));
                 } catch (IOException ignored) {
-                    // EOF also removes the session on the server.
+                    // LEAVE 전송에 실패해도 서버는 입력이 끝나면 접속을 정리한다.
                 } finally {
                     close();
                 }
@@ -97,9 +100,11 @@ public final class NetworkClient implements AutoCloseable {
         }
     }
 
+    // 상대편이 readLine()으로 메시지를 구분하므로 한 줄을 쓸 때마다 바로 내보낸다.
     private void write(Message message) throws IOException {
         writer.write(message.encode()); writer.newLine(); writer.flush();
     }
+    // 직접 나간 경우에는 연결 오류를 화면에 알리지 않는다.
     private synchronized void fail(String reason) {
         if (closed) return;
         boolean report = !leaving;
@@ -111,8 +116,8 @@ public final class NetworkClient implements AutoCloseable {
         heartbeat.shutdownNow();
         Socket connection = socket;
         if (connection != null) try { connection.close(); } catch (IOException ignored) { }
-        // Socket.close unblocks I/O; queued sends observe closed and do no work.
-        // Do not interrupt the sender itself before it posts the EDT failure callback.
+        // 소켓을 닫아 대기 중인 입출력을 끝낸다. 대기열에 남은 명령은 closed를 확인하고 건너뛴다.
+        // 오류 알림을 EDT에 등록할 수 있도록 실행 중인 송신 작업은 중단하지 않는다.
         sender.shutdown();
     }
 }

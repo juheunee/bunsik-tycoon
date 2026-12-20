@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** 게임 서버와 독립적으로 공통 CHAT 규약을 검증하는 실행용 서버. */
+/** 게임 서버와 별도로 여러 클라이언트의 채팅을 중계한다. */
 public final class ChatServerMain {
     private final CopyOnWriteArrayList<Peer> peers = new CopyOnWriteArrayList<>();
     private final AtomicInteger nextId = new AtomicInteger();
@@ -26,6 +26,7 @@ public final class ChatServerMain {
         }
     }
 
+    // 첫 메시지인 HELLO로 접속자를 확인한 뒤 채팅을 처리한다.
     private void serve(Socket socket) {
         Peer peer = null;
         try (socket;
