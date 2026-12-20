@@ -53,7 +53,7 @@
 | `fix(client): 한글 입력 상태에서 H 키 안 되는 문제` |
 | `feat(protocol): CHAT 메시지 종류 추가` |
 | `design: 손님 표정 3단계로 변경` |
-| `docs: README 앞으로 할 일 갱신` |
+| `docs: README 실행 화면 갱신` |
 | `fix: 연결 끊김 시 게임방 정리 안 됨 (#7)` |
 
 **범위 (선택)**
@@ -88,8 +88,7 @@
 - [ ] 빌드 됨 (build.sh / build.bat)
 - [ ] 네트워크 관련이면 노트북 2대로 테스트함
 - [ ] 통신 규칙을 바꿨으면 README 7-4 갱신함
-- [ ] 외부 이미지를 넣었으면 README 10 출처표에 기록함
-- [ ] README 9-2 할 일 체크함
+- [ ] 외부 이미지를 넣었으면 README 9 출처표에 기록함
 ```
 
 **머지 방법**
@@ -122,12 +121,10 @@
 
 ### 파일
 - 커밋 금지: `config.local.properties`, `out/`, IDE 설정 파일
-- 외부 이미지 추가 시 README 10 출처표에 **바로** 기록
+- 외부 이미지 추가 시 README 9 출처표에 **바로** 기록
 - 외부 코드 복사 금지 (확인 시 F 학점)
 
 ### 작업 관리
-- 시작할 때: README 9-2 할 일에 담당자 표시
-- 끝나면: 체크
 - 같이 할 수 있는 파일 (`GamePanel.java`, `GameRoom.java`, `Store.java`, `MessageType.java`) 수정 전 **미리 알리기**
 
 ---
