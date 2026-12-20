@@ -236,7 +236,7 @@ public final class VersusScreenTest {
         try {
             throw new AssertionError("unexpected command: " + readClientCommand(in));
         } catch (SocketTimeoutException expected) {
-            // 이 구간에서는 연결을 유지하되 명령은 오지 않아야 한다.
+            // 이 단계에서는 명령 없이 연결만 유지
         } finally {
             socket.setSoTimeout(5000);
         }

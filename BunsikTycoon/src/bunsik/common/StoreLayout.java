@@ -2,7 +2,7 @@ package bunsik.common;
 
 import java.util.List;
 
-/** 논리 좌표. 화면은 이 좌표계를 비율에 맞춰 확대/축소한다. */
+/** 서버 판정과 화면이 함께 쓰는 논리 좌표 (화면은 비율에 맞춰 확대, 축소) */
 public final class StoreLayout {
     private StoreLayout() { }
     public record Position(int x, int y) { }
@@ -15,7 +15,7 @@ public final class StoreLayout {
     public record CookStation(Menu menu, Position position, Bounds bounds) { }
     public static final int WIDTH = 640, HEIGHT = 480;
     public static final int PLAYER_RADIUS = 14;
-    // 요리사 PNG를 (x-30, y-47)에 60x90으로 그리므로 발바닥은 y+43에 있다.
+    // 요리사 PNG를 (x-30, y-47)에 60x90으로 그리므로 발바닥은 y+43
     public static final int CHEF_FOOT_OFFSET_Y = 43;
     // 조리대 칸의 왼쪽 벽 x와 요리사 몸 절반 폭, 요리사 중심 x는 벽 앞(KITCHEN_STAND_X)까지만 이동
     public static final int KITCHEN_WALL_X = 497;
@@ -52,7 +52,7 @@ public final class StoreLayout {
     }
     public static final List<Position> QUEUE = List.of(new Position(55, 210),
             new Position(55, 265), new Position(55, 320));
-    // 화면 표시용 손님 입장점과 테이블 뒤 좌석 기준. 서버 판정 좌표는 바꾸지 않는다.
+    // 화면 표시용 손님 입장점과 테이블 뒤 좌석 기준 (서버 판정 좌표와 별개)
     public static final Position CUSTOMER_ENTRY = new Position(55, 430);
     public static final int CUSTOMER_SEAT_OFFSET_Y = 35;
     public static int clampX(int x) { return Math.max(PLAYER_RADIUS, Math.min(WIDTH - PLAYER_RADIUS, x)); }
@@ -83,7 +83,7 @@ public final class StoreLayout {
         return null;
     }
 
-    /** 폐기 위치와 설거지통도 캐릭터의 발바닥 좌표로 판정한다. */
+    /** 폐기 위치와 설거지통도 캐릭터의 발바닥 좌표로 판정 */
     public static boolean nearKitchenTarget(Position target, int x, int y) {
         Bounds bounds = target.equals(DISCARD) ? DISCARD_FOOT_BOUNDS
                 : target.equals(DISH_BIN) ? DISH_BIN_FOOT_BOUNDS : null;

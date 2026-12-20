@@ -19,12 +19,12 @@ import javax.sound.sampled.LineEvent;
 
 /**
  * 효과음과 배경 음악 재생 (클래스 경로 /sounds/이름.wav, PCM WAV만 지원)
- * 파일이 없거나 소리 장치가 없으면 조용히 건너뜀. 재생은 전용 스레드에서 실행해 화면 스레드를 막지 않음
+ * 파일이나 소리 장치가 없으면 건너뜀, 재생은 전용 스레드에서 실행해 화면 스레드를 막지 않음
  */
 public final class SoundPlayer {
     private SoundPlayer() { }
 
-    /** 효과음 종류 (파일 이름: 소문자 이름, 예: GOLD → /sounds/gold.wav), CLEAR는 1P 게임 완료, WIN은 2P 승리 */
+    /** 효과음 종류, 파일은 /sounds/소문자 이름.wav (CLEAR: 1P 게임 완료, WIN: 2P 승리) */
     public enum Sfx { GOLD, PENALTY, ORDER, SERVE, ANGRY, STAGE, BUY, COUNTDOWN, CLEAR, WIN, LOSE, BUTTON }
 
     /**

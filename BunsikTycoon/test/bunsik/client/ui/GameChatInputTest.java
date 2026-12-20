@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.FutureTask;
 import javax.swing.SwingUtilities;
 
-/** 채팅 중 게임 키가 차단되는지 검사한다. 실제 키보드와 한글 조합은 직접 확인해야 한다. */
+/** 채팅 입력과 안내창 키 차단 검사 (실제 키보드와 한글 입력기는 직접 확인 필요) */
 public final class GameChatInputTest {
     public static void main(String[] args) throws Exception {
         FutureTask<Void> task = new FutureTask<>(() -> {

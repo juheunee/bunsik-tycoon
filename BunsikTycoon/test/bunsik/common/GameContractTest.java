@@ -48,7 +48,7 @@ public final class GameContractTest {
         var up = StoreLayout.move(discard.x(), discard.y(), discard.x(), 200);
         check(up.x() == discard.x() && up.y() + offset == StoreLayout.STATION_AREA_BOTTOM);
         check(StoreLayout.move(400, discard.y(), discard.x(), discard.y()).equals(discard));
-        // 싱크대에 발을 두면 몸통이 화면 밖으로 내려가지 않아도 상호작용한다.
+        // 싱크대에 발을 두면 몸통이 화면 밖으로 내려가지 않아도 상호작용
         var bin = StoreLayout.DISH_BIN;
         var trash = StoreLayout.DISCARD;
         var binBody = StoreLayout.DISH_BIN_INTERACT;

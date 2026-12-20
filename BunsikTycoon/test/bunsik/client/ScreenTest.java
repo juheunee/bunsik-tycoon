@@ -8,7 +8,7 @@ import java.util.*;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 
-/** EDT에서 화면을 이미지에 그려 보고 키 입력과 조리 중복 방지, 결과 표시를 검사한다. */
+/** EDT 오프스크린 렌더링, 키보드 상호작용, 조리 잠금과 결과 검증 */
 public final class ScreenTest {
     public static void main(String[] args)throws Exception {
         SwingUtilities.invokeAndWait(()->{

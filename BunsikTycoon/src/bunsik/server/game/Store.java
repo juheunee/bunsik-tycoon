@@ -27,7 +27,7 @@ public final class Store {
 
     private final CustomerSchedule schedule;
     private final Chef chef = new Chef();
-    // An absent station is idle. A zero deadline means the food is ready to pick up.
+    // 메뉴별 조리 완료 시각 (항목이 없으면 빈 조리대, 0이면 집을 수 있는 완성 음식)
     private final EnumMap<Menu, Long> cookEndsAt = new EnumMap<>(Menu.class);
     private final Table[] tables = new Table[GameConfig.MAX_TABLE_COUNT];
     private final EnumMap<UpgradeType, Integer> levels = new EnumMap<>(UpgradeType.class);

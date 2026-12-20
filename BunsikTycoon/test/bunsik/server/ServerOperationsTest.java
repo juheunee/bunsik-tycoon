@@ -1,7 +1,6 @@
 package bunsik.server;
 
 import bunsik.common.Message;
-import bunsik.common.MessageType;
 import bunsik.common.StoreLayout;
 import bunsik.common.StoreSnapshot;
 import java.io.BufferedReader;

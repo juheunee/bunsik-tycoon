@@ -71,7 +71,7 @@ public final class GamePanel extends JPanel {
         pendingSinceMs=System.nanoTime()/1_000_000L;
         noticeBeforeState=false;
         if (target.cook()) {
-            // COOK에는 메뉴만 들어가므로 서버가 조리 위치를 확인할 수 있게 MOVE를 먼저 보낸다.
+            // COOK에는 메뉴만 담기므로 같은 송신 스레드로 현재 위치를 먼저 보냄
             sender.accept(new Message(MessageType.MOVE,(int)x,(int)y,left));
             sender.accept(new Message(MessageType.COOK,target.station()));
         } else {

@@ -22,7 +22,7 @@ import javax.swing.JButton;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
-/** Swing과 루프백 서버를 사용하는 시작·종료 순서 검사. 그래픽 환경에서 실행한다. */
+/** Swing과 루프백 서버로 시작, 종료 순서 검사 (그래픽 환경 필요) */
 public final class SessionScreenTest {
     public static void main(String[] args) throws Exception {
         try (var server = new ServerSocket(0)) {

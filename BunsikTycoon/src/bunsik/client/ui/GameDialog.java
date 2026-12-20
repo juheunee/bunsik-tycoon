@@ -7,7 +7,7 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import javax.swing.*;
 
-/** 도움말과 나가기 확인에 쓰는 모달 창이다. 창이 열린 동안 게임 조작을 막는다. */
+/** 게임 화면과 같은 색과 글꼴을 쓰는 입력 차단 안내창 */
 final class GameDialog extends JDialog {
     private boolean exitSelected;
     // 도움말 탭: false 조작, true 손님과 점수

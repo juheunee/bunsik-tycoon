@@ -25,7 +25,7 @@ import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
 
-/** 2P 대기실과 게임 화면에서 채팅을 입력하고 서버가 전달한 대화를 표시한다. */
+/** 같은 연결에서 경쟁 대기실과 게임 화면이 함께 쓰는 대화창 */
 public final class ChatPanel extends JPanel {
     private final JTextPane history = new JTextPane();
     private final JTextField input = new JTextField();
@@ -212,7 +212,7 @@ public final class ChatPanel extends JPanel {
     public void beginGameInput() {
         if (editing || !gameMode) return;
         editing = true;
-        enterArmed = false; // 채팅을 열 때 누른 Enter를 뗀 뒤부터 전송할 수 있다.
+        enterArmed = false; // 채팅을 연 Enter 키를 뗀 뒤부터 전송
         input.requestFocusInWindow();
     }
 
@@ -228,7 +228,7 @@ public final class ChatPanel extends JPanel {
             // 보낸 뒤에도 입력칸 유지, 게임 화면 클릭이나 ESC로만 게임 조작 복귀
             input.setText("");
         } catch (IllegalArgumentException ignored) {
-            // 공백뿐이거나 너무 긴 글은 고쳐 쓸 수 있도록 입력칸에 남긴다.
+            // 빈 글자나 너무 긴 글자는 통신 규칙상 보낼 수 없으므로 고칠 수 있게 입력칸에 남김
         }
     }
 
