@@ -69,7 +69,7 @@ public final class GamePanel extends JPanel {
         pendingSinceMs=System.nanoTime()/1_000_000L;
         noticeBeforeState=false;
         if (target.cook()) {
-            // COOK carries only the menu. Queue the current position on the same writer first.
+            // COOK에는 메뉴만 담기므로 같은 송신 스레드로 현재 위치를 먼저 보냄
             sender.accept(new Message(MessageType.MOVE,(int)x,(int)y,left));
             sender.accept(new Message(MessageType.COOK,target.station()));
         } else {

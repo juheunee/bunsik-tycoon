@@ -80,7 +80,7 @@ public final class GameRoom {
         return real - pausedTotal;
     }
 
-    /** START 전송 -> 카운트다운 -> 시작 */
+    /** START 전송 → 카운트다운 → 시작 */
     void start() {
         server.roomStarted(this);
         String nick0 = players.get(0).nickname();
@@ -253,7 +253,7 @@ public final class GameRoom {
         }
     }
 
-    /** 만족도 -> 판매 수 순서 비교 (무승부 -1) */
+    /** 만족도 → 판매 수 순서 비교 (무승부 -1) */
     private static int compare(Store a, Store b) {
         int sa = Math.max(0, a.satisfaction());
         int sb = Math.max(0, b.satisfaction());

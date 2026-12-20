@@ -7,7 +7,7 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import javax.swing.*;
 
-/** 게임 화면과 같은 색과 글꼴을 쓰는 입력 차단 안내창. */
+/** 게임 화면과 같은 색과 글꼴을 쓰는 입력 차단 안내창 */
 final class GameDialog extends JDialog {
     private boolean exitSelected;
     // 도움말 탭: false 조작, true 손님과 점수

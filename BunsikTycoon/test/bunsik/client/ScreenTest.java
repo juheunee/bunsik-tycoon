@@ -8,7 +8,7 @@ import java.util.*;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 
-/** EDT 오프스크린 렌더링, 키보드 상호작용과 조리 잠금·결과 검증. */
+/** EDT 오프스크린 렌더링, 키보드 상호작용, 조리 잠금과 결과 검증 */
 public final class ScreenTest {
     public static void main(String[] args)throws Exception {
         SwingUtilities.invokeAndWait(()->{

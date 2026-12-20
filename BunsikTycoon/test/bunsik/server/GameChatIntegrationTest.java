@@ -13,7 +13,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import javax.swing.SwingUtilities;
 
-/** Real game sockets: lobby and playing-room chat must use verified membership. */
+/** 실제 게임 소켓으로 대기실과 게임방 채팅이 확인된 참가자에게만 중계되는지 검사 */
 public final class GameChatIntegrationTest {
     public static void main(String[] args) throws Exception {
         int port;
