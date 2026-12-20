@@ -148,6 +148,7 @@ public final class Sprites {
         else foodArt(g,menu,"hand",x-18,y-12,36,24);
     }
 
+    // 용도별 음식 그림이 없으면 메뉴판에 쓰는 그림으로 대신한다.
     private static void foodArt(Graphics2D source, Menu menu, String use, int x,int y,int w,int h) {
         var art=image("/food/"+use+"/"+menu.name().toLowerCase(Locale.ROOT)+".png");
         if(art.isEmpty()){
@@ -160,6 +161,7 @@ public final class Sprites {
         g.dispose();
     }
     private static final Font PIXEL_FONT = loadFont();
+    // DOS명조를 읽지 못하면 맑은 고딕을 사용한다.
     private static Font loadFont() {
         try (InputStream in = Sprites.class.getResourceAsStream("/fonts/DOSMyungjo.ttf")) {
             if (in == null) return new Font("Malgun Gothic", Font.PLAIN, 12);
@@ -179,6 +181,7 @@ public final class Sprites {
     private static final BufferedImage EMPTY_DISH = emptyDishArt();
     /** 클래스 경로 리소스 읽기 (없거나 손상되면 도형 그림 유지) */
     public static synchronized java.util.Optional<java.awt.image.BufferedImage> image(String path) {
+        // 그림이 없는 경로도 저장해 화면을 다시 그릴 때마다 같은 파일을 찾지 않도록 한다.
         return images.computeIfAbsent(path, key -> {
             var resource = Sprites.class.getResource(key);
             if (resource == null) return java.util.Optional.empty();

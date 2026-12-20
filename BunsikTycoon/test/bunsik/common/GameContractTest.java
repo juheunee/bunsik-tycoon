@@ -1,5 +1,6 @@
 package bunsik.common;
 
+// 식당 상태의 메시지 변환과 주방 상호작용 좌표를 검사한다.
 public final class GameContractTest {
     public static void main(String[] args) {
         String line = "STATE|0|128000|214|7|6|84|300|296|true|TTEOKBOKKI|-|0|0|"

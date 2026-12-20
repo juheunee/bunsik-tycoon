@@ -21,6 +21,7 @@ final class KitchenOverlay {
         else Sprites.downtownKitchen(g, interior);
         for (var station : StoreLayout.COOK_STATIONS) {
             var menu = station.menu();
+            // null은 빈 조리대, 양수는 남은 조리 시간, 0은 조리 완료를 뜻한다.
             Long remaining = state.stations().get(menu);
             Sprites.cookStation(g, station, remaining, station == selected);
         }

@@ -19,6 +19,7 @@ public final class StoreKitchenTest {
         System.out.println("StoreKitchenTest: PASS");
     }
 
+    // 각 메뉴의 조리대에서 조리한 음식을 집을 수 있는지 확인한다.
     private static void testPickupAcrossEachStation() {
         for (var station : StoreLayout.COOK_STATIONS) {
             Store store = new Store(42);

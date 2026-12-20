@@ -219,6 +219,7 @@ public final class ChatPanel extends JPanel {
     public void enterReleased() { enterArmed = true; }
 
     private void submit() {
+        // 한글 조합을 확정하는 Enter로 메시지까지 전송되지 않게 한다.
         if (!editing || composing || (gameMode && !enterArmed)) return;
         if (Emoticons.hasUnsupportedCode(input.getText())) return;
         try {
@@ -259,8 +260,10 @@ public final class ChatPanel extends JPanel {
         afterGameInput.run();
     }
 
+    // 서버에서 받은 본문 중 그림을 불러올 수 있는 이모티콘 코드만 이미지로 바꾼다.
     public void append(Message message) {
         JScrollBar bar = ((JScrollPane) history.getParent().getParent()).getVerticalScrollBar();
+        // 이전 대화를 읽고 있으면 새 메시지가 와도 맨 아래로 내리지 않는다.
         boolean atBottom = bar.getValue() + bar.getVisibleAmount() >= bar.getMaximum() - 8;
         String display = ChatMessages.display(message);
         int prefixEnd = message.get(1).length() + 3;

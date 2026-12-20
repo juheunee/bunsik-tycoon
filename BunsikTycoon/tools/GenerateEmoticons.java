@@ -9,7 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.imageio.ImageIO;
 
-/** Generates the original PNG art used by the chat buttons and history. */
+/** 채팅 버튼과 대화 내역에 쓰는 이모티콘 PNG를 만든다. */
 public final class GenerateEmoticons {
     public static void main(String[] args) throws Exception {
         Path directory = Path.of("BunsikTycoon/resources/emoticons");

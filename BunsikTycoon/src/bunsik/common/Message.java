@@ -1,6 +1,6 @@
 package bunsik.common;
 
-/** UTF-8 줄 단위 통신에서 사용하는 불변 메시지. 줄바꿈 자체는 송신자가 붙인다. */
+/** 소켓으로 한 줄씩 주고받는 메시지의 종류와 필드를 담는다. 줄바꿈은 송신할 때 붙인다. */
 public final class Message {
     private final MessageType type;
     private final String[] values;
@@ -25,6 +25,7 @@ public final class Message {
                 || line.indexOf('\r') >= 0 || line.indexOf('\n') >= 0) {
             throw new IllegalArgumentException("Expected one non-empty message line");
         }
+        // 마지막 필드가 비어 있어도 필드 수가 달라지지 않도록 빈 문자열을 남긴다.
         String[] parts = line.split("\\|", -1);
         MessageType type;
         try {

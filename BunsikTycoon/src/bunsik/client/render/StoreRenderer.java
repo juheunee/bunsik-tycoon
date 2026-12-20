@@ -5,6 +5,7 @@ import java.awt.*;
 import java.util.List;
 import java.util.function.Consumer;
 
+// 한 식당의 테이블과 손님, 주방, 요리사를 같은 좌표계에 그린다.
 public final class StoreRenderer {
     private StoreRenderer() { }
     public static void paint(Graphics2D g,StoreSnapshot state,int x,int y,boolean left, Consumer<Graphics2D> kitchen, String action) {
@@ -73,6 +74,7 @@ public final class StoreRenderer {
         return index < types.size() ? types.get(index) : CustomerType.NORMAL;
     }
 
+    // 걷는 손님이 목적지에도 겹쳐 그려지지 않도록 이동 중인지 확인한다.
     private static boolean isWalking(List<CustomerWalkAnimator.Visible> moving,
             CustomerWalkAnimator.Destination destination, int index) {
         for (var customer : moving) {

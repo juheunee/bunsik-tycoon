@@ -5,7 +5,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.swing.ImageIcon;
 
-/** The only emoticon codes that the game client sends and renders as images. */
+/** 채팅에서 사용할 수 있는 이모티콘 코드와 그림을 짝지어 둔다. */
 enum Emoticons {
     SMILE(":smile:", "smile.png", "웃는 얼굴"),
     CRY(":cry:", "cry.png", "우는 얼굴"),

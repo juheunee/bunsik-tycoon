@@ -72,6 +72,7 @@ public record StoreSnapshot(int slot, long timeLeftMs, int gold, int servedCusto
     public boolean hasFreeHand() { return hands.stream().anyMatch(Hand::empty); }
     private static String code(Menu menu) { return menu == null ? "-" : menu.name(); }
     private static Menu menu(String code) { return "-".equals(code) ? null : Menu.valueOf(code); }
+    // 조리대, 테이블, 대기 줄을 각각 한 필드로 묶어 STATE 한 줄에 담는다.
     public Message toMessage() {
         String tableText = tables.stream().map(t -> t.state() + ":" + code(t.menu()) + ":"
                 + t.patience() + ":" + t.gold() + ":" + t.appearance()).collect(Collectors.joining(","));
@@ -86,6 +87,7 @@ public record StoreSnapshot(int slot, long timeLeftMs, int gold, int servedCusto
     public static StoreSnapshot fromMessage(Message message) {
         if (message.type() != MessageType.STATE || (message.size() != 14 && message.size() != 15))
             throw new IllegalArgumentException("Invalid STATE field count");
+        // 이전 15필드 형식도 읽을 수 있도록 테이블 정보가 시작되는 위치를 구분한다.
         boolean legacy = message.size() == 15;
         int tablesIndex = legacy ? 13 : 12;
         try {

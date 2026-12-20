@@ -6,6 +6,7 @@ import java.awt.*;
 import java.util.function.Consumer;
 import javax.swing.*;
 
+// 닉네임과 접속 주소를 입력받고 1P 또는 2P 게임을 선택하는 시작 화면이다.
 public final class TitlePanel extends JPanel {
     public record Connection(String nickname,String host,int port,String mode) { }
     private final JTextField nickname=new JTextField(),host=new JTextField("127.0.0.1"),port=new JTextField("9999");
@@ -25,6 +26,7 @@ public final class TitlePanel extends JPanel {
         help=UiKit.helpButton(onHelp);add(help);
         if (demo != null) add(demo);
     }
+    // 입력값을 확인한 뒤 중복 접속을 막기 위해 두 시작 버튼을 잠근다.
     private void start(String mode,Consumer<Connection> callback) {
         String name=nickname.getText().trim();
         try {

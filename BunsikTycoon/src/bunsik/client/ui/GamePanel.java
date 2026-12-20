@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.*;
 
+// 식당 상태를 화면에 표시하고 키보드 조작을 서버에 보낼 명령으로 바꾼다.
 public final class GamePanel extends JPanel {
     private StoreSnapshot state=StoreSnapshot.empty(),opponent;
     // 같은 틱의 STORE_INFO (손님 유형, 콤보), 받기 전에는 null
@@ -55,6 +56,7 @@ public final class GamePanel extends JPanel {
     // 손 선택 중인 요청(DISCARD 또는 SERVE), 선택 중이 아니면 null
     private MessageType choosingHand;
 
+    // 같은 동작을 중복 요청하지 않도록 서버 응답을 기다리는 동안 추가 입력을 거른다.
     private void interact() {
         // 손 선택 중 SPACE: 취소
         if (choosingHand!=null) {
@@ -105,6 +107,7 @@ public final class GamePanel extends JPanel {
         repaint();
     }
 
+    // 현재 위치와 손에 든 물건에 따라 스페이스바로 할 수 있는 동작과 안내 문구를 정한다.
     private Interaction target() {
         int currentX=(int)x, currentY=(int)y;
         if (StoreLayout.nearKitchenTarget(StoreLayout.DISH_BIN, currentX, currentY)) {
@@ -255,12 +258,14 @@ public final class GamePanel extends JPanel {
         revalidate(); repaint();
         requestFocusInWindow();
     }
+    // 채팅창에 포커스를 넘기기 전에 누르고 있던 이동 키를 해제한다.
     public void openChat() {
         if (chat == null) return;
         if (chatCollapsed) setChatCollapsed(false);
         clearInput();
         chat.beginGameInput();
     }
+    // 입력 주기마다 이동한 좌표와 바라보는 방향을 MOVE로 보낸다.
     private void tick() {
         if(blocked||choosingHand!=null)return;
         int dx=(has("RIGHT","D")?1:0)-(has("LEFT","A")?1:0),dy=(has("DOWN","S")?1:0)-(has("UP","W")?1:0);
@@ -270,6 +275,7 @@ public final class GamePanel extends JPanel {
         if(dx!=0)left=dx<0;sender.accept(new Message(MessageType.MOVE,(int)x,(int)y,left));repaint();
     }
     private boolean has(String a,String b){return pressed.contains(a)||pressed.contains(b);}
+    // 서버 안내가 왔거나 손, 조리대, 대상 테이블에 변화가 생기면 다음 동작을 허용한다.
     public void setState(StoreSnapshot next) {
         if (pending != null && (noticeBeforeState || !next.hands().equals(state.hands())
                 || (pending.station() != null && !state.stations().containsKey(pending.station())
@@ -277,6 +283,7 @@ public final class GamePanel extends JPanel {
                 || tableChanged(next))) clearPending();
         customers.observe(next, System.nanoTime() / 1_000_000L);
         state=next;
+        // 이동 중에는 화면에서 계산한 위치를 유지하고 멈추면 서버 좌표에 맞춘다.
         if (pressed.isEmpty() || blocked) {
             x=next.chefX();
             y=next.chefY();
@@ -313,6 +320,7 @@ public final class GamePanel extends JPanel {
         return store==null||store.satisfaction()<0?0:store.satisfaction()/100.0;
     }
     public void names(String mine,String other){nickname=mine;otherName=other;repaint();}
+    // 상대 식당의 손님 이동은 내 식당과 별도로 계산한다.
     public void opponent(StoreSnapshot next){
         if (next == null) opponentCustomers.reset();
         else opponentCustomers.observe(next, System.nanoTime() / 1_000_000L);
@@ -340,6 +348,7 @@ public final class GamePanel extends JPanel {
     public void setMoveRate(double value){moveRate=value;}
     public void countdown(int value){countdown=value;repaint();}
     public void setBlocked(boolean value){blocked=value;pressed.clear();if(value){clearPending();choosingHand=null;}}
+    // 새 게임에 이전 키 입력과 응답 대기 상태, 손님 이동이 남지 않게 한다.
     public void resetSessionInput(){
         clearInput();clearPending();hideOpponent=false;
         info=null;opponentInfo=null;floaters.clear();myBar=0;otherBar=0;
@@ -378,6 +387,7 @@ public final class GamePanel extends JPanel {
         long seconds=(state.timeLeftMs()+999)/1000;Sprites.center(g,String.format("%d:%02d",seconds/60,seconds%60),1122,45,24,Sprites.YELLOW);
         g.setColor(new Color(63,38,22));g.fillRect(0,60,1200,32);
         Sprites.text(g,nickname+"의 식당",14,82,14,Sprites.YELLOW);
+        // 2P에서 상대 식당을 펼쳤을 때만 화면을 둘로 나눈다.
         boolean split = versus && !hideOpponent;
         Interaction target=blocked?null:target();
         String hint=choosingHand!=null?"← "+state.hands().get(0).label()+", → "+state.hands().get(1).label()

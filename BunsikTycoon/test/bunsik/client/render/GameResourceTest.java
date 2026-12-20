@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Snapshot-driven movement, frame rendering, classpath resources and vector fallback. */
+/** 게임 그림을 불러와 손님 이동과 걷는 모습, 이미지가 없을 때의 기본 그림을 확인한다. */
 public final class GameResourceTest {
     public static void main(String[] args) {
         boolean missing = args.length > 0 && "--missing".equals(args[0]);

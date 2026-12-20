@@ -118,6 +118,7 @@ final class GameDialog extends JDialog {
         pack();setLocationRelativeTo(owner);
     }
 
+    // 창 안에서 어느 버튼에 포커스가 있어도 단축키가 동작하도록 등록한다.
     private void key(String stroke,Runnable action) {
         String name="dialog-"+stroke;
         getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(stroke),name);

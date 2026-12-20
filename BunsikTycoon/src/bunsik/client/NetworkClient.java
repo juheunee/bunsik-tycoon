@@ -30,6 +30,7 @@ public final class NetworkClient implements AutoCloseable {
     public void connect(AppConfig config, String nickname) {
         connect(config.serverHost(), config.serverPort(), config.connectTimeoutMs(), nickname, "SOLO");
     }
+    // 송신 스레드에서 소켓을 연결하고 닉네임과 게임 모드를 HELLO로 먼저 보낸다.
     public synchronized void connect(String host, int port, int timeoutMs, String nickname, String mode) {
         if (closed || started) throw new IllegalStateException("Connection already started or closed");
         if (host == null || host.isBlank() || port < 1 || port > 65535 || timeoutMs < 1
@@ -58,6 +59,7 @@ public final class NetworkClient implements AutoCloseable {
             } catch (IOException | IllegalArgumentException e) { fail("접속 실패: " + e.getMessage()); }
         });
     }
+    // 수신 스레드가 UTF-8로 한 줄씩 읽고, 화면 갱신은 invokeLater로 EDT에 맡긴다.
     private void read(Socket connection) {
         try (var input = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
@@ -71,6 +73,7 @@ public final class NetworkClient implements AutoCloseable {
             fail("서버 연결이 종료되었습니다.");
         } catch (IOException e) { fail("서버 연결이 끊겼습니다."); }
     }
+    // 여러 곳에서 보낸 명령이 섞이지 않도록 한 스레드에서 순서대로 쓴다.
     public void send(Message message) {
         if (closed || leaving) return;
         try { sender.execute(() -> {
@@ -99,9 +102,11 @@ public final class NetworkClient implements AutoCloseable {
         }
     }
 
+    // 상대편이 readLine()으로 메시지를 구분하므로 한 줄을 쓸 때마다 바로 내보낸다.
     private void write(Message message) throws IOException {
         writer.write(message.encode()); writer.newLine(); writer.flush();
     }
+    // 직접 나간 경우에는 연결 오류를 화면에 알리지 않는다.
     private synchronized void fail(String reason) {
         if (closed) return;
         boolean report = !leaving;
