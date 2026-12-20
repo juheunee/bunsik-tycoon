@@ -8,7 +8,7 @@ import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.util.Locale;
 
-/** 프로젝트 픽셀 리소스와 누락 시 Java2D 대체 그림. */
+/** 픽셀 그림 리소스 그리기 (리소스가 없으면 Java2D 대체 그림) */
 public final class Sprites {
     private Sprites() { }
     private static final boolean PIXELS = !Boolean.getBoolean("bunsik.classic")
@@ -22,7 +22,7 @@ public final class Sprites {
         g.fillRect(x,y,w,h);
     }
 
-    // 자른 모서리와 한 픽셀 외곽선을 공통으로 사용한다.
+    // 자른 모서리와 1픽셀 외곽선 공통 사용
     private static void box(Graphics2D g,int color,int x,int y,int w,int h) {
         block(g,COCOA,x+1,y,w-2,h);
         block(g,COCOA,x,y+1,w,h-2);
@@ -177,7 +177,7 @@ public final class Sprites {
     private static final java.util.Map<Menu,Rectangle> foodBounds = new java.util.EnumMap<>(Menu.class);
     private static final java.util.Map<String,BufferedImage> scaledFood = new java.util.HashMap<>();
     private static final BufferedImage EMPTY_DISH = emptyDishArt();
-    /** 준비된 클래스패스 리소스만 읽는다. 없거나 손상됐으면 도형 렌더링을 유지한다. */
+    /** 클래스 경로 리소스 읽기 (없거나 손상되면 도형 그림 유지) */
     public static synchronized java.util.Optional<java.awt.image.BufferedImage> image(String path) {
         return images.computeIfAbsent(path, key -> {
             var resource = Sprites.class.getResource(key);
@@ -275,7 +275,7 @@ public final class Sprites {
         g.dispose();
         return art;
     }
-    /** 투명 여백을 제외해 메뉴판 안에서 음식 자체가 크게 보이도록 그린다. */
+    /** 투명 여백을 빼고 그려 메뉴판 안에서 음식이 크게 보이게 함 */
     private static void menuFood(Graphics2D source,Menu menu,int x,int y,int width,int height) {
         var image = image("/food/" + menu.name().toLowerCase(Locale.ROOT) + ".png");
         if (image.isEmpty()) {plate(source,menu,x+width/2,y+height/2,Math.min(width,height));return;}
@@ -324,7 +324,7 @@ public final class Sprites {
             return;
         }
         var food = art.get();
-        // 가격표 바로 위에 접시를 맞추고, 큰 원본은 두 배 해상도까지 한 번만 축소한다.
+        // 가격표 바로 위에 접시를 맞추고, 큰 원본은 두 배 해상도까지 한 번만 축소
         int width = Math.min(70, Math.round(39f * food.getWidth() / food.getHeight()));
         int height = Math.round((float)width * food.getHeight() / food.getWidth());
         var scaled = scaledFood.computeIfAbsent("illustration:"+menu.name(), unused ->
@@ -352,7 +352,7 @@ public final class Sprites {
         g.dispose();
     }
 
-    /** 식당 상단 간판. 메뉴판 높이와 식당의 게임 좌표는 그대로 둔다. */
+    /** 식당 상단 간판 (메뉴판 높이와 식당의 게임 좌표는 그대로 유지) */
     static void storeHeader(Graphics2D g, boolean clipPattern) {
         Graphics2D pattern = (Graphics2D)g.create();
         if (clipPattern) pattern.clipRect(0,0,StoreLayout.WIDTH,85);
@@ -402,7 +402,7 @@ public final class Sprites {
             if(!rightHand.empty())plate(source,rightHand.menu(),x+28,y+14,30);
             return;
         }
-        // 대체 그림도 PNG와 같은 발바닥 y+43에 맞춘다.
+        // 대체 그림도 PNG와 같은 발바닥 위치(y+43)에 맞춤
         Graphics2D g=(Graphics2D)source.create();g.translate(x,y+StoreLayout.CHEF_FOOT_OFFSET_Y-21);g.scale(.78,.78);
         g.setColor(new Color(0,0,0,45));g.fillOval(-23,22,46,10);
         g.setColor(new Color(55,42,35));g.fillRoundRect(-15,9,10,18,5,5);g.fillRoundRect(6,9,10,18,5,5);
@@ -496,7 +496,7 @@ public final class Sprites {
         customer(g,x,y,patience,appearance,walkFrame,ChefWalk.Facing.FRONT,type);
     }
 
-    /** Walking changes only the leg image; clothing, face and patience stay data-driven. */
+    /** 걸을 때는 다리 그림만 바꾸고, 옷, 얼굴, 인내심 표시는 손님 정보 기준으로 그림 */
     static void customer(Graphics2D g,int x,int y,int patience,int appearance,int walkFrame,ChefWalk.Facing facing,CustomerType type) {
         // 인내심 -1은 식사 중(서빙 완료) 손님이므로 웃는 얼굴, 대체 그림의 표정 기준과 같음
         int mood=patience<0?0:patience<300?2:patience<600?1:0;

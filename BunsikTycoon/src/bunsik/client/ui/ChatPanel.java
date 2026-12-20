@@ -25,7 +25,7 @@ import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
 
-/** One conversation shared by the versus lobby and game on the same connection. */
+/** 같은 연결에서 경쟁 대기실과 게임 화면이 함께 쓰는 대화창 */
 public final class ChatPanel extends JPanel {
     private final JTextPane history = new JTextPane();
     private final JTextField input = new JTextField();
@@ -212,7 +212,7 @@ public final class ChatPanel extends JPanel {
     public void beginGameInput() {
         if (editing || !gameMode) return;
         editing = true;
-        enterArmed = false; // The key that opened chat must be released before it can send.
+        enterArmed = false; // 채팅을 연 Enter 키를 뗀 뒤부터 전송
         input.requestFocusInWindow();
     }
 
@@ -227,7 +227,7 @@ public final class ChatPanel extends JPanel {
             // 보낸 뒤에도 입력칸 유지, 게임 화면 클릭이나 ESC로만 게임 조작 복귀
             input.setText("");
         } catch (IllegalArgumentException ignored) {
-            // Keep invalid text available for editing. The protocol rejects blank/overlong text.
+            // 빈 글자나 너무 긴 글자는 통신 규칙상 보낼 수 없으므로 고칠 수 있게 입력칸에 남김
         }
     }
 

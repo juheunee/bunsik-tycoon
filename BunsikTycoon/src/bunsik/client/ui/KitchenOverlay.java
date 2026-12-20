@@ -7,7 +7,7 @@ import bunsik.common.StoreSnapshot;
 
 import java.awt.Graphics2D;
 
-/** 조리대별 상태와 주방 상호작용 위치를 표시한다. */
+/** 조리대별 상태와 주방 상호작용 위치 표시 */
 final class KitchenOverlay {
     private KitchenOverlay() { }
 

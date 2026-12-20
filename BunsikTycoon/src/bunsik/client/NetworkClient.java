@@ -8,12 +8,12 @@ import java.util.concurrent.*;
 import java.util.function.Consumer;
 import javax.swing.SwingUtilities;
 
-/** 접속·송신·수신은 EDT 밖에서 수행함. 세션마다 새 객체를 사용 */
+/** 접속, 송신, 수신은 EDT 밖에서 실행 (접속마다 새 객체 사용) */
 public final class NetworkClient implements AutoCloseable {
     private final ExecutorService sender = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "game-sender"); t.setDaemon(true); return t;
     });
-    // 2초마다 PING. 서버는 6초 무응답 접속을 끊으므로 이동이 없는 대기실, 정지 중에도 연결 유지
+    // 2초마다 PING 전송 (서버가 6초 동안 메시지 없는 접속을 끊으므로 대기실과 정지 중에도 연결 유지)
     private final ScheduledExecutorService heartbeat = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "client-heartbeat"); t.setDaemon(true); return t;
     });
@@ -64,7 +64,7 @@ public final class NetworkClient implements AutoCloseable {
             while (!closed && (line = input.readLine()) != null) {
                 try {
                     Message message = Message.parse(line);
-                    // EOF보다 먼저 수신한 결과도 EDT 순서대로 전달함. 화면은 세션 번호로 이전 접속을 거름.
+                    // EOF 전에 받은 메시지도 EDT에 순서대로 전달 (이전 접속의 메시지는 화면이 세션 번호로 거름)
                     SwingUtilities.invokeLater(() -> receiver.accept(message));
                 } catch (IllegalArgumentException e) { fail("잘못된 서버 메시지"); return; }
             }
@@ -76,9 +76,11 @@ public final class NetworkClient implements AutoCloseable {
         try { sender.execute(() -> {
             try { if (!closed && !leaving && writer != null) write(message); }
             catch (IOException e) { fail("전송 실패"); }
-        }); } catch (RejectedExecutionException ignored) { }
+        }); } catch (RejectedExecutionException ignored) {
+            // 이미 닫힌 연결이면 전송하지 않음
+        }
     }
-    /** Stop gameplay sends, then deliver LEAVE on the same writer before closing. */
+    /** 게임 행동 전송을 멈추고, 같은 송신 스레드로 LEAVE를 보낸 뒤 연결 종료 */
     public synchronized void leave() {
         if (closed || leaving) return;
         leaving = true;
@@ -87,7 +89,7 @@ public final class NetworkClient implements AutoCloseable {
                 try {
                     if (!closed && writer != null) write(new Message(MessageType.LEAVE));
                 } catch (IOException ignored) {
-                    // EOF also removes the session on the server.
+                    // LEAVE를 못 보내도 연결이 끊기면(EOF) 서버가 접속 정리
                 } finally {
                     close();
                 }
@@ -110,9 +112,11 @@ public final class NetworkClient implements AutoCloseable {
         closed = true;
         heartbeat.shutdownNow();
         Socket connection = socket;
-        if (connection != null) try { connection.close(); } catch (IOException ignored) { }
-        // Socket.close unblocks I/O; queued sends observe closed and do no work.
-        // Do not interrupt the sender itself before it posts the EDT failure callback.
+        if (connection != null) try { connection.close(); } catch (IOException ignored) {
+            // 종료 중 닫기 실패는 더 처리할 것이 없음
+        }
+        // 소켓을 닫으면 막힌 입출력이 풀리고, 대기 중인 전송은 closed를 확인해 실행하지 않음
+        // 송신 스레드가 실패 알림을 EDT에 넘길 수 있도록 interrupt 없이 종료
         sender.shutdown();
     }
 }

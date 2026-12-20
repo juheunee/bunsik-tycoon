@@ -5,7 +5,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** README 7-4 STATE 계약. 서버의 가변 상태를 화면과 공유하지 않는다. */
+/** README 7-4 STATE 계약 (서버의 가변 상태를 화면과 공유하지 않는 불변 값) */
 public record StoreSnapshot(int slot, long timeLeftMs, int gold, int servedCustomers,
         int sales, int satisfaction, int chefX, int chefY, boolean facingLeft,
         List<Hand> hands, Map<Menu, Long> stations,

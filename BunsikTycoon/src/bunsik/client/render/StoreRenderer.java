@@ -1,7 +1,6 @@
 package bunsik.client.render;
 
 import bunsik.common.*;
-import bunsik.common.Menu;
 import java.awt.*;
 import java.util.List;
 import java.util.function.Consumer;
